@@ -189,7 +189,7 @@ const SUBJ=[
  {t:'Obligations and Contracts',c:[['Civil Code provisions on obligations and contracts',2],['Nature and effects of obligations',2],['Kinds of obligations and their extinguishment',1],['Obligations with penal provisions',1],['Quasi-contracts, quasi-delicts and punishable omissions',1],['Separable vs divisible contracts',2],['Legally binding vs non-binding contracts',2]]},
  {p:'Part B',t:'Professional and Ethical Practice',c:[['Professional and ethical standards',2],['Ethical principles in Geodetic Engineering practice',1],['Being a model for upcoming Geodetic Engineers',1],['Ethical and moral values',1],['Passing good values and practices to peers and new GEs',1]]},
  {p:'Part C',t:'Regulations Governing Land Surveying',c:[['Cadastral survey procedures, rules and regulations',2],['Manual of Land Surveys in the Philippines',2],['Isolated, public land, group settlement, complex subdivision and mining surveys',2],['Laws on the sale of subdivision lots and condominiums',2],['Open spaces for recreation and other purposes',1]]}]},
-{id:'surveying',short:'Survey',name:'Theory & Practice in Surveying',col:'var(--surv)',items:80,topics:[
+{id:'surveying',short:'TNP',name:'Theory & Practice in Surveying',col:'var(--surv)',items:80,topics:[
  {t:'Property Surveying',c:[['Property surveying and its classes/types',3],['Component activities of each class/type',3],['Accuracy specifications for project controls',2],['Differences in scope, requirements, accuracy, approval and outputs',2],['Latitude/departure, linear and relative error of closure, area, coordinates',4,1],['Solving field-based issues',3],['Arranging processes, procedures and methods',1],['Documents required by the authorities',1],['Selecting alternatives in a field situation',1],['Recommending the best option before the next step',1]]},
  {t:'Topographic & Hydrographic Surveying',c:[['Topographic surveying and its classes/types',1,0,'Topographic'],['Component activities, methods and procedures',2,0,'Topographic'],['Accuracy specifications of project controls',1,0,'Topographic'],['Differences in scope, procedures, methods and outputs',1,0,'Topographic'],['Lat/dep, error of closure, elevation, area, coordinates',2,1,'Topographic'],['Hydrographic surveying and its classes/types',1,0,'Hydrographic'],['Component activities, methods and procedures',2,0,'Hydrographic'],['Accuracy specifications',1,0,'Hydrographic'],['Differences in scope, methods, procedures and outputs',1,0,'Hydrographic'],['Depths, area and coordinates',2,1,'Hydrographic']]},
  {t:'Engineering & Construction Surveying',c:[
@@ -209,7 +209,7 @@ const SUBJ=[
 ];
 SUBJ.forEach(s=>s.topics.forEach((t,ti)=>{t.id=s.id+'-'+ti;t.n=0;t.c=t.c.map((c,ci)=>{t.n+=c[1];return{id:t.id+'-'+ci,x:c[0],n:c[1],k:!!c[2],g:c[3]||''}})}));
 
-const NAME='Engr. Benson Clark Brazil Dagalea, GE';
+const NAME='Engr. Benson Clark Brazil Dagalea, RGE';
 const MANIFEST='Licensed Geodetic Engineer · Board topnotcher, September 2027';
 const LINES=['A closed traverse starts with one measured line.','Precision is built every day, not on exam day.','Find the error, apply the correction, keep moving.','Every benchmark you set today is control for tomorrow.','Small corrections, applied consistently, close the loop.','You don’t need perfect conditions. You need good observations.','Measure again, then trust your work.','Steady pace, true bearing.','Today: one topic, fully closed.','Future clients will trust your coordinates. Earn that trust now.','“Engr.” is earned one review session at a time.','An error you find in review is one you won’t make in the exam.','Hold your line of sight on September.','Consistency beats intensity. Show up again tomorrow.','The license is the destination; the review is the survey.'];
 
@@ -248,7 +248,7 @@ function home(){
  const gaps=SUBJ.flatMap(s=>s.topics.map(t=>({s,t,g:t.c.reduce((a,c)=>a+c.n*(2-lv(c.id))/2,0)}))).filter(x=>x.g>0).sort((a,b)=>b.g-a.g).slice(0,5);
  return `<div class="wrap">
  <section class="tb" aria-label="Title block">
-  <div class="tb-top"><p class="lab">Geodetic Engineers Licensure Examination</p><h1 class="nm">${NAME}</h1><p class="mf">${MANIFEST}</p></div>
+  <div class="tb-top"><p class="lab">Geodetic Engineers Licensure Examination 2027</p><h1 class="nm">${NAME}</h1><p class="mf">${MANIFEST}</p></div>
   <div class="cells">
    <div class="cell"><span class="lab">Board exam</span><span class="num">${bd==null?'–':Math.max(bd,0)}<small>days</small></span><span class="sm">${esc(fmt(S.board))}</span></div>
    <div class="cell"><span class="lab">Pre-boards</span><span class="num">${preNum}</span><span class="sm">${okDate(S.pre)?esc(fmt(S.pre)):'Set the date below'}</span></div>

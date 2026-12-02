@@ -1,6 +1,6 @@
 // Offline support: keeps the app shell and fonts so the tracker opens without internet.
 // Bump VERSION whenever index.html changes so phones pick up the new version.
-const VERSION = 'bt-v2';
+const VERSION = 'bt-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
