@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f6f1" id="tc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Board Track">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>GE Board Track</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working field book, quiet and exact
+   IDEA: a survey plan sheet with its title block, traverse and index of sheets
+   PICTURE: the readiness traverse, one leg per subject, run from today to board day
+   COLOUR and TYPE: drafting paper and ink by day, blueprint by night; Barlow Condensed + Barlow
+   LAYOUT: title block on graph paper, then ruled tables; phone tabs, iPad sidebar */
+:root{--bg:#f7f6f1;--paper:#fffefb;--ink:#1c2731;--mute:#5d6873;--rule:#d9d6cb;--grid:#ebe9e1;--major:#dfdcd2;
+--carto:#2b7491;--geod:#9a5524;--laws:#575c96;--surv:#4a7637;--math:#8f3f66;color-scheme:light}
+[data-mode=dark]{--bg:#0e2540;--paper:#112d4c;--ink:#e8eff7;--mute:#a4b7cc;--rule:#2b4c71;--grid:#13335a;--major:#1a3f6a;
+--carto:#86cbe3;--geod:#e8ad7f;--laws:#b9bdf2;--surv:#a7d593;--math:#ecaacb;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;transition:background .25s,color .25s}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.cond{font-family:"Barlow Condensed",Barlow,sans-serif}
+.lab{font-size:13px;color:var(--mute);margin:0;line-height:1.35}
+.app{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr)}
+main{padding:0 16px 104px}
+.wrap{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
+/* top bar */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;max-width:780px;margin:0 auto}
+.wm{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:20px;letter-spacing:.01em;display:flex;align-items:center;gap:8px}
+.wm svg{width:18px;height:18px}
+.mode{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--mute)}
+.mode .tr{width:44px;height:26px;border:1.5px solid var(--ink);border-radius:13px;position:relative;transition:background .2s}
+.mode .tr::after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:var(--ink);transition:transform .2s}
+.mode[aria-checked=true] .tr::after{transform:translateX(18px)}
+/* nav */
+.side{display:none}
+.tabs{position:fixed;inset:auto 0 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--paper);border-top:1px solid var(--rule);padding:2px 2px calc(2px + env(safe-area-inset-bottom));z-index:5}
+.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:54px;font:600 14px "Barlow Condensed",sans-serif;color:var(--mute)}
+.tabs a i{width:9px;height:9px;background:var(--c,var(--ink));opacity:.4}
+.tabs a.on{color:var(--ink);box-shadow:inset 0 2px 0 var(--ink)}.tabs a.on i{opacity:1}
+@media(min-width:900px){
+ .app{grid-template-columns:240px minmax(0,1fr);gap:12px}
+ .tabs{display:none}main{padding:8px 32px 64px}
+ .side{display:flex;flex-direction:column;position:sticky;top:0;height:100vh;padding:76px 0 20px 20px}
+ .side p{font:600 15px "Barlow Condensed",sans-serif;color:var(--mute);margin:0 0 8px 10px}
+ .side a{display:grid;grid-template-columns:9px 1fr auto;align-items:center;gap:10px;padding:10px;min-height:44px;font-size:15px;border-left:2px solid transparent}
+ .side a i{width:9px;height:9px;background:var(--c,var(--ink))}
+ .side a span{color:var(--mute);font-size:13px}
+ .side a.on{border-left-color:var(--ink);font-weight:600;background:var(--paper)}
+}
+/* title block */
+.tb{border:1.5px solid var(--ink);background-color:var(--paper);
+ background-image:linear-gradient(var(--major) 1px,transparent 1px),linear-gradient(90deg,var(--major) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+ background-size:80px 80px,80px 80px,16px 16px,16px 16px}
+.tb>*+*{border-top:1px solid var(--ink)}
+.tb-top{padding:18px 18px 16px}
+.nm{font:700 clamp(28px,7.4vw,42px)/1.04 "Barlow Condensed",sans-serif;margin:6px 0 6px;text-wrap:balance}
+.mf{margin:0;font-size:16px;font-weight:500}
+.cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--paper)}
+.cell{padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.cell+.cell{border-left:1px solid var(--ink)}
+.num{font:700 32px/1.1 "Barlow Condensed",sans-serif}
+.num small{font-size:16px;font-weight:600;margin-left:2px}
+.sm{font-size:13px;color:var(--mute)}
+.trav{padding:10px 0 12px}
+.trav svg{display:block;width:100%;height:118px}
+.trav .lg{stroke:var(--mute);stroke-width:1.5;stroke-dasharray:5 5;opacity:.6}
+.trav .lf{stroke-width:3.5;stroke-linecap:round}
+.trav .st{fill:var(--paper);stroke:var(--ink);stroke-width:1.5}
+.trav text{font:600 13px "Barlow Condensed",sans-serif;fill:var(--ink)}
+.legs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0 22px;text-align:center;font-size:13px;line-height:1.25}
+.legs b{display:block;font:600 14px "Barlow Condensed",sans-serif}
+.legs span{color:var(--mute)}
+.tb-foot{padding:12px 18px 14px;background:var(--paper)}
+.q{margin:2px 0 0;font:500 19px/1.35 "Barlow Condensed",sans-serif}
+/* ruled boxes */
+h2{font:700 21px/1.2 "Barlow Condensed",sans-serif;margin:0 0 8px}
+.box{border:1px solid var(--rule);background:var(--paper)}
+.row{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:14px;align-items:center;padding:13px 16px;min-height:60px}
+.row+.row{border-top:1px solid var(--rule)}
+.row i{width:12px;height:12px;background:var(--c)}
+.row b{display:block;font-weight:600;line-height:1.3}
+.row small{display:block;color:var(--mute);font-size:13px}
+.row .rv{font:700 22px "Barlow Condensed",sans-serif;white-space:nowrap}
+.row .rv.sm2{font:600 15px Barlow,sans-serif;color:var(--mute)}
+.bar{display:block;height:4px;background:var(--grid);margin-top:8px}
+.bar b{display:block;height:100%;background:var(--c,var(--ink));transition:width .4s}
+.empty{padding:16px;color:var(--mute)}
+/* settings */
+details.box{padding:0 16px}
+details summary{min-height:54px;display:flex;align-items:center;font:700 19px "Barlow Condensed",sans-serif;cursor:pointer;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"+";margin-left:auto;font:400 24px Barlow,sans-serif;color:var(--mute)}
+details[open] summary::after{content:"−"}
+.fs{padding:4px 0 16px;border-top:1px solid var(--rule);display:flex;flex-direction:column;gap:12px}
+.fs h3{font:600 15px Barlow,sans-serif;margin:8px 0 0}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.fields label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+input[type=date],textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:2px;padding:10px 12px;min-height:44px;width:100%}
+textarea{resize:vertical;min-height:84px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);font-weight:600;font-size:15px}
+.btn.q2{border-color:var(--rule);color:var(--geod)}
+.msg{font-size:14px;color:var(--mute);margin:0}
+/* subject */
+.back{display:inline-flex;align-items:center;min-height:40px;font-size:15px;color:var(--mute)}
+@media(min-width:900px){.back{display:none}}
+.sh{border:1.5px solid var(--ink);background:var(--paper);padding:16px 18px;border-top:6px solid var(--c)}
+.sh h1{font:700 clamp(30px,7vw,40px)/1.05 "Barlow Condensed",sans-serif;margin:4px 0 10px;text-wrap:balance}
+.rd{display:flex;align-items:baseline;gap:10px}
+.rd b{font:700 28px "Barlow Condensed",sans-serif}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:12px;align-items:center}
+.key span{display:inline-flex;gap:6px;align-items:center}
+.part{font:700 16px "Barlow Condensed",sans-serif;color:var(--mute);margin:4px 0 -14px}
+.tp{border:1px solid var(--rule);background:var(--paper)}
+.th{display:grid;grid-template-columns:32px minmax(0,1fr) 20px;gap:2px 12px;width:100%;padding:14px 14px 14px 12px;min-height:66px;align-items:start}
+.th .tno{grid-row:1/4;width:32px;height:32px;border:1.5px solid var(--ink);display:grid;place-items:center;font:700 17px "Barlow Condensed",sans-serif}
+.th .tt{font:700 19px/1.2 "Barlow Condensed",sans-serif;padding-top:2px}
+.th .tn{font-size:13px;color:var(--mute);grid-column:2}
+.th .bar{grid-column:2}
+.th svg{grid-column:3;grid-row:1;width:18px;height:18px;stroke:var(--mute);fill:none;stroke-width:2;margin-top:6px;transition:transform .2s}
+.tp.open .th svg{transform:rotate(180deg)}
+.tc{display:none;border-top:1px solid var(--rule);padding:4px 8px 14px}
+.tp.open .tc{display:block}
+.tc h4{font:600 15px "Barlow Condensed",sans-serif;color:var(--mute);margin:12px 8px 0}
+.cp{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:start;width:100%;padding:11px 8px;min-height:48px;font-size:15px;line-height:1.45}
+.cp+.cp{border-top:1px dashed var(--rule)}
+.cp:active{background:var(--bg)}
+.cp .no{color:var(--mute);font-size:13px;margin-right:6px;font-weight:600}
+.cp .cn{font:600 15px "Barlow Condensed",sans-serif;color:var(--mute);white-space:nowrap;padding-top:1px}
+.cp em{font-style:normal;font-size:13px;color:var(--c);font-weight:600;margin-left:6px;white-space:nowrap}
+.ck{width:20px;height:20px;border:1.5px solid var(--mute);border-radius:2px;margin-top:1px;position:relative;display:inline-block;flex:none}
+.s1 .ck,.ck.s1{border-color:var(--c,var(--ink));background:repeating-linear-gradient(-45deg,var(--c,var(--ink)) 0 1.5px,transparent 1.5px 4.5px)}
+.s2 .ck,.ck.s2{border-color:var(--c,var(--ink));background:var(--c,var(--ink))}
+.s2 .ck::after,.ck.s2::after{content:"";position:absolute;left:5.5px;top:1.5px;width:5px;height:10px;border:solid var(--paper);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.key .ck{width:16px;height:16px;margin:0}.key .ck.s2::after{left:4px;top:0;width:4px;height:8px}
+.s2 .cx{color:var(--mute)}
+.nl{display:flex;flex-direction:column;gap:6px;margin:12px 8px 0;font-size:13px;color:var(--mute)}
+@media(max-width:420px){.cell{padding:10px}.num{font-size:28px}.legs{padding:0 14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+ <nav class="side" id="side" aria-label="Subjects"></nav>
+ <main>
+  <header class="top"><a class="wm" href="#home"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 18 17H2Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="12" r="1.8" fill="currentColor"/></svg>GE Board Track</a>
+  <button class="mode" id="mode" role="switch" aria-checked="false">Dark mode<span class="tr"></span></button></header>
+  <div id="main"><p class="lab">Loading your track…</p></div>
+ </main>
+</div>
+<nav class="tabs" id="tabs" aria-label="Subjects"></nav>
+<script>
+{
+const SUBJ=[
+{id:'cartography',short:'Carto',name:'Cartography',col:'var(--carto)',items:80,topics:[
+ {t:'Map Projections',c:[['Basic map projection terms: meridian, parallel, scale factor, flattening, vanishing point, rhumb line, distortion',6],['Types of map projections and their characteristics',6]]},
+ {t:'Coordinate Transformation',c:[['Philippine Plane Coordinate System (PTM/PRS92): zone extents and zone assignment of provinces',2],['Conversion equations: geographic to grid and back',6,1]]},
+ {t:'Preparation of Isolated Survey Plans',c:[['Survey plan terms for cadastral and isolated plans (DAO 2007-29, DMC 2010-13)',6],['Standard scales and formats',4,0,'Applying DAO 2007-29 and DMC 2010-13'],['Standard symbols for details',6,0,'Applying DAO 2007-29 and DMC 2010-13'],['Preparing project control maps',2,0,'Applying DAO 2007-29 and DMC 2010-13'],['Preparing boundary and index maps',4,0,'Applying DAO 2007-29 and DMC 2010-13']]},
+ {t:'GIS Mapping',c:[['Digital mapping terms: raster, vector, DEM, DTM, DSM, geocoding',3],['Main components of a GIS',2],['Spatial data vs attribute data',1],['Using GIS software to overlay, display and manipulate spatial data sets',4],['Accuracy criteria for topographic map contours and planimetric features',2]]},
+ {t:'Hydrographic Survey Plotting',c:[['Hydrographic terms: sounding, position fix, tide, MLLW, isobath, single-beam, multibeam',2],['Plotting interval of soundings from boat speed and sounding interval',3,1],['UNCLOS: plotting the extended continental shelf and territorial waters',2],['NAMRIA predicted tides: elevation of the water’s edge at a given time',2,1]]},
+ {t:'Photogrammetric Plotting',c:[['Principles of stereoscopy for topographic plotting',1,0,'Stereophotogrammetry'],['Required overlaps between aerial photos for 3D stereo-models',1,0,'Stereophotogrammetry'],['Photo distance to ground distance at a known photo scale',2,1,'Stereophotogrammetry'],['Photo scale from focal length and flying height above terrain',2,1,'Stereophotogrammetry'],['Image motion from aircraft speed, flying height and focal length',1,1,'Stereophotogrammetry'],['Map distances between flight lines and exposures on a topographic map',1,1,'Flight planning'],['Neat stereo-model area from photo scale, forward lap and side lap',1,1,'Flight planning'],['Total number of photos for a rectangular project area',1,1,'Flight planning']]},
+ {t:'UAS (Drone) Mapping',c:[['Regulations for drone flights in surveying and mapping',2],['Why ground control points are needed for drone orthophotos',1],['Image processing (remote sensing) in drone mapping',1],['Orthophoto accuracy using RMSE',2,1],['LiDAR concepts and applications in drone mapping',1]]}]},
+{id:'geodesy',short:'Geodesy',name:'Geodesy',col:'var(--geod)',items:80,topics:[
+ {p:'Part A · Geodesy',t:'Geometric Geodesy',c:[['Elements of a geodetic datum',1],['Geocentric vs non-geocentric datums',1],['Geodetic vs geocentric latitude',1],['Geodetic azimuth vs grid azimuth',2],['Meridian convergence in geodetic and grid azimuths',5,1],['Combined earth curvature and atmospheric refraction correction',4,1],['Reduction of geoid distances to the ellipsoid',1],['Ellipsoid distances of geoid baselines',3,1],['PRS92 vs WGS84',1],['WGS84 vs ITRF',1]]},
+ {t:'Physical Geodesy',c:[['Bouguer and free-air gravity anomaly corrections',2],['Airy and Pratt theories of isostasy',2],['Geoid heights vs ellipsoid heights',1],['Orthometric heights from geoid–ellipsoid separation',3,1],['Orthometric height accuracy with NAMRIA’s Philippine Geoid Model',2]]},
+ {t:'Satellite Geodesy',c:[['GNSS principles: pseudorange, ambiguity, satellite geometry, mask angle',3],['Almanac vs ephemeris data',2],['Causes of multipath and how to mitigate it',2],['Static vs RTK GNSS surveying',2],['Factors in planning a GNSS survey',1]]},
+ {p:'Part B · Geodetic Surveying',t:'Horizontal Control Networks',c:[['Traditional methods: triangulation, trilateration, traverse',1],['Principle of reduction to center',1],['Azimuth of a triangulation baseline by reduction to center',3,1],['Accuracy orders of a geodetic traverse',1],['Errors of closure: azimuth, linear, relative',4,1],['Order of accuracy from the errors of closure',2,1],['Grid azimuth of a baseline from PRS92 grid coordinates',3,1],['Effect of tectonic plate motion on control coordinates',1],['Rate of change and shift of PRS92 coordinates from plate motion',4,1],['Total station precision from a ppm specification',4,1],['Baseline precision from probable error and standard deviation',2,1]]},
+ {t:'Vertical Control Networks',c:[['Difference in elevation between bench marks given BS/FS distances',3,1],['Accuracy orders of geodetic leveling',1],['Leveling accuracy order across NAMRIA bench marks',4,1],['Least squares corrections to elevation differences across routes',6,1]]}]},
+{id:'laws',short:'Laws',name:'Laws, Rules & Regulations',col:'var(--laws)',items:75,topics:[
+ {p:'Part A · Laws',t:'Public Land Laws',c:[['Limits of land ownership under the 1987 Constitution',2],['Land classification and modes of disposition (Public Land Act)',1],['Regalian Doctrine, private ownership and State land ownership',1],['Lease, homestead, sale and free patent',2],['Friar lands, A&D lands and public land applications',2],['Free patent: residential vs agricultural',2],['Classification of lands and the officials who implement it',1]]},
+ {t:'Land Registration Laws',c:[['Judicial registration and administrative proceedings',2],['Rights of registered owners, lessees, mortgagees and concessionaires',1],['Judicial registration requirements and issuance of the decree',1],['Ordinary vs cadastral registration proceedings',2],['Paraphernal property, inheritance and pre-nuptial arrangements',2],['Bundle of rights: owner, co-owner, community property',1],['Acquiring an Original Certificate of Title and its transfer',2]]},
+ {t:'Land Reform Laws',c:[['Evolution of land reform from the Spanish regime to date',1],['Farmer-beneficiaries under Operation Land Transfer (PD 27)',1],['Why CARP was extended and its benefits',1],['Enactment of CARP, its benefits and land conversion',1],['Rights of tenant-tillers and landowners',1]]},
+ {t:'Laws on Property',c:[['Civil Code provisions on property and land ownership',2],['Land ownership under the Family Code and Civil Code',2],['Concessions of A&D lands; rights of dual and former Filipino citizens',2],['Administrative and judicial reconstitution of titles',2],['Jurisprudence on property',1],['Rights of way, easements, patrimonial and public dominion property',1],['Civil and military reservations; ownership by prescription',1]]},
+ {t:'Laws on Natural Resources',c:[['Ancestral domains and lands; implementing officials',1],['Recognition and acquisition of CADT and CALT',1],['Benefits and drawbacks of the Mining Act',1],['Fisheries Code and UNCLOS',2],['Disposition of reclaimed, marshy, foreshore and submerged lands',2],['Toxic and nuclear waste law, Clean Air Act, Water Code, Clean Water Act',2],['National parks, open spaces and other environmental laws',2]]},
+ {t:'Obligations and Contracts',c:[['Civil Code provisions on obligations and contracts',2],['Nature and effects of obligations',2],['Kinds of obligations and their extinguishment',1],['Obligations with penal provisions',1],['Quasi-contracts, quasi-delicts and punishable omissions',1],['Separable vs divisible contracts',2],['Legally binding vs non-binding contracts',2]]},
+ {p:'Part B',t:'Professional and Ethical Practice',c:[['Professional and ethical standards',2],['Ethical principles in Geodetic Engineering practice',1],['Being a model for upcoming Geodetic Engineers',1],['Ethical and moral values',1],['Passing good values and practices to peers and new GEs',1]]},
+ {p:'Part C',t:'Regulations Governing Land Surveying',c:[['Cadastral survey procedures, rules and regulations',2],['Manual of Land Surveys in the Philippines',2],['Isolated, public land, group settlement, complex subdivision and mining surveys',2],['Laws on the sale of subdivision lots and condominiums',2],['Open spaces for recreation and other purposes',1]]}]},
+{id:'surveying',short:'Survey',name:'Theory & Practice in Surveying',col:'var(--surv)',items:80,topics:[
+ {t:'Property Surveying',c:[['Property surveying and its classes/types',3],['Component activities of each class/type',3],['Accuracy specifications for project controls',2],['Differences in scope, requirements, accuracy, approval and outputs',2],['Latitude/departure, linear and relative error of closure, area, coordinates',4,1],['Solving field-based issues',3],['Arranging processes, procedures and methods',1],['Documents required by the authorities',1],['Selecting alternatives in a field situation',1],['Recommending the best option before the next step',1]]},
+ {t:'Topographic & Hydrographic Surveying',c:[['Topographic surveying and its classes/types',1,0,'Topographic'],['Component activities, methods and procedures',2,0,'Topographic'],['Accuracy specifications of project controls',1,0,'Topographic'],['Differences in scope, procedures, methods and outputs',1,0,'Topographic'],['Lat/dep, error of closure, elevation, area, coordinates',2,1,'Topographic'],['Hydrographic surveying and its classes/types',1,0,'Hydrographic'],['Component activities, methods and procedures',2,0,'Hydrographic'],['Accuracy specifications',1,0,'Hydrographic'],['Differences in scope, methods, procedures and outputs',1,0,'Hydrographic'],['Depths, area and coordinates',2,1,'Hydrographic']]},
+ {t:'Engineering & Construction Surveying',c:[
+  ['Pre-construction (design) surveys: scope, procedures, requirements',1,0,'Buildings and schools'],['Construction surveys: scope, procedures, requirements',1,0,'Buildings and schools'],['Pre-construction vs construction surveying',1,0,'Buildings and schools'],['Formulas for pre-construction and construction values',2,1,'Buildings and schools'],
+  ['Roadway, railway and bridge survey terms',2,0,'Roads, railways, bridges'],['Classes/types of land transportation surveys',2,0,'Roads, railways, bridges'],['Horizontal and vertical curves, cut-and-fill volumes',5,1,'Roads, railways, bridges'],
+  ['Airport and heliport survey terms',2,0,'Airports and heliports'],['Classes/types of air transportation surveys',1,0,'Airports and heliports'],['Elevations in various datums and heights above them',1,1,'Airports and heliports'],
+  ['Seaport and harbor survey terms',2,0,'Seaports and harbors'],['Classes/types of water transportation surveys',1,0,'Seaports and harbors'],['Datums and depth curves',1,1,'Seaports and harbors'],
+  ['Water and sewer line survey terms',1,0,'Utilities'],['Classes/types of water and sewer surveys',1,0,'Utilities'],['Computations for water, sewer and gas lines',1,1,'Utilities'],['Telecommunications survey terms',1,0,'Utilities'],['Classes/types of telecom surveys',1,0,'Utilities'],['Computations for telecom surveys',1,1,'Utilities'],['Power and energy survey terms (transmission lines, windmills, substations)',1,0,'Utilities'],['Classes/types of power and energy surveys',1,0,'Utilities'],['Computations for power and energy surveys',1,1,'Utilities'],
+  ['Industrial plant survey terms',1,0,'Industrial, waste and recreational'],['Classes/types of industrial plant surveys',1,0,'Industrial, waste and recreational'],['Waste management and treatment plant surveys',1,0,'Industrial, waste and recreational'],['Parks, playgrounds and eco-tourism area surveys',1,0,'Industrial, waste and recreational']]},
+ {t:'Theory of Errors & Adjustments',c:[['Matrices, errors and adjustment methods',3],['Sources, classification, occurrence and propagation of errors',3],['Law of errors and the theory of least squares',2],['Applying least squares adjustment',2,1]]}]},
+{id:'math',short:'Math',name:'Mathematics',col:'var(--math)',items:80,topics:[
+ {t:'Differential Calculus',c:[['Concepts and principles of differential calculus',3],['Functions, limits, continuity and differentiability',3],['Slope, rate of change, curves; chain and general power rules',3],['Differentials and derivatives',3]]},
+ {t:'Integral Calculus',c:[['Integration concepts, formulas, techniques and surface tracing',4],['Definite integrals: plane areas and areas between curves',4],['Improper and multiple integrals',4]]},
+ {t:'Physics for Engineers',c:[['Calculus-based statics, kinematics, work and energy',4],['Fluids, heat transfer, waves, circuits, electromagnetism, mirrors and lenses',5],['Impulse and momentum, stress and strain, SHM, electric force, resistors and cells, optics',4],['Newton’s laws, conservation of energy, Kirchhoff’s rules, magnetic field and torque',4]]},
+ {t:'Engineering Mechanics',c:[['Newton’s laws, vectors, static equilibrium, work–energy, impulse–momentum',4],['Equilibrium of particles and rigid bodies, including friction',3],['Relative, rectilinear, curvilinear and dependent motion; plane motion of rigid bodies',5],['Force systems, centroids, center of gravity, mass moment of inertia, velocity and acceleration',5]]},
+ {t:'Engineering Economics',c:[['Principles, design process, cost concepts, present economy studies, equivalence',7],['Interest, time value of money and cash flows',5],['MARR, IRR/ERR, present and future worth, discounted payback, B/C ratio',5],['Decisions under certainty and risk',5]]}]}
+];
+SUBJ.forEach(s=>s.topics.forEach((t,ti)=>{t.id=s.id+'-'+ti;t.n=0;t.c=t.c.map((c,ci)=>{t.n+=c[1];return{id:t.id+'-'+ci,x:c[0],n:c[1],k:!!c[2],g:c[3]||''}})}));
+
+const NAME='Engr. Benson Clark Brazil Dagalea, GE';
+const MANIFEST='Licensed Geodetic Engineer · Board topnotcher, September 2027';
+const LINES=['A closed traverse starts with one measured line.','Precision is built every day, not on exam day.','Find the error, apply the correction, keep moving.','Every benchmark you set today is control for tomorrow.','Small corrections, applied consistently, close the loop.','You don’t need perfect conditions. You need good observations.','Measure again, then trust your work.','Steady pace, true bearing.','Today: one topic, fully closed.','Future clients will trust your coordinates. Earn that trust now.','“Engr.” is earned one review session at a time.','An error you find in review is one you won’t make in the exam.','Hold your line of sight on September.','Consistency beats intensity. Show up again tomorrow.','The license is the destination; the review is the survey.'];
+
+const DEF_BOARD='2027-09-30',KEY='geboard-track-v1';
+let S={st:{},notes:{},board:DEF_BOARD,pre:'',mode:'light'};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const open=new Set();let confirmReset=false,sync='local',lastRoute='',showRestore=false,msg='';
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lv=id=>S.st[id]||0;
+const comps=s=>s.topics.flatMap(t=>t.c);
+const score=list=>{let a=0,n=0;list.forEach(c=>{a+=c.n*lv(c.id)/2;n+=c.n});return n?a/n:0};
+const pct=x=>Math.round(x*100);
+const okDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'');
+const toDate=d=>{const[y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd)};
+const days=d=>{if(!okDate(d))return null;const n=new Date();n.setHours(0,0,0,0);return Math.round((toDate(d)-n)/864e5)};
+const fmt=d=>okDate(d)?toDate(d).toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric',year:'numeric'}):'';
+const chev='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const SYNC={synced:'Synced to your Claude account across your devices.',connecting:'Connecting to sync…',offline:'Sync can’t be reached right now; changes are kept on this device.',local:'Saved on this device. To move your progress to your other device, copy a backup code here and restore it there.'};
+const today=()=>{const n=new Date();return Math.floor((n-new Date(n.getFullYear(),0,0))/864e5)};
+
+function applyMode(){
+ const d=S.mode==='dark';document.documentElement.dataset.mode=d?'dark':'light';
+ const b=document.getElementById('mode');b.setAttribute('aria-checked',d);
+ document.getElementById('tc').content=d?'#0e2540':'#f7f6f1';
+}
+
+function nav(route){
+ const items=[{id:'home',short:'Home',name:'Overview'}].concat(SUBJ);
+ document.getElementById('tabs').innerHTML=items.map(s=>`<a href="#${s.id}" class="${route===s.id?'on':''}" style="--c:${s.col||'var(--ink)'}"><i></i>${s.short}</a>`).join('');
+ document.getElementById('side').innerHTML='<p>Sheets</p>'+items.map(s=>`<a href="#${s.id}" class="${route===s.id?'on':''}" style="--c:${s.col||'var(--ink)'}"><i></i>${s.name}<span>${s.items?pct(score(comps(s)))+'%':''}</span></a>`).join('');
+}
+
+function home(){
+ const all=SUBJ.flatMap(comps),bd=days(S.board),pd=days(S.pre);
+ const preNum=okDate(S.pre)?(pd>0?`${pd}<small>days</small>`:pd===0?'Today':'Done'):'–';
+ const gaps=SUBJ.flatMap(s=>s.topics.map(t=>({s,t,g:t.c.reduce((a,c)=>a+c.n*(2-lv(c.id))/2,0)}))).filter(x=>x.g>0).sort((a,b)=>b.g-a.g).slice(0,5);
+ return `<div class="wrap">
+ <section class="tb" aria-label="Title block">
+  <div class="tb-top"><p class="lab">Geodetic Engineers Licensure Examination</p><h1 class="nm">${NAME}</h1><p class="mf">${MANIFEST}</p></div>
+  <div class="cells">
+   <div class="cell"><span class="lab">Board exam</span><span class="num">${bd==null?'–':Math.max(bd,0)}<small>days</small></span><span class="sm">${esc(fmt(S.board))}</span></div>
+   <div class="cell"><span class="lab">Pre-boards</span><span class="num">${preNum}</span><span class="sm">${okDate(S.pre)?esc(fmt(S.pre)):'Set the date below'}</span></div>
+   <div class="cell"><span class="lab">Readiness</span><span class="num">${pct(score(all))}<small>%</small></span><span class="sm">Weighted by items</span></div>
+  </div>
+  <div class="trav"><svg id="trav" role="img" aria-label="Readiness traverse, one leg per subject"></svg>
+   <div class="legs">${SUBJ.map(s=>`<div><b>${s.short}</b><span>${pct(score(comps(s)))}%</span></div>`).join('')}</div></div>
+  <div class="tb-foot"><span class="lab">Line of the day</span><p class="q">${LINES[today()%LINES.length]}</p></div>
+ </section>
+ <section><h2>Priority: biggest gaps by exam items</h2><div class="box">${gaps.length?gaps.map(x=>`<a class="row" href="#${x.s.id}" data-open="${x.t.id}" style="--c:${x.s.col}"><i></i><span><b>${x.t.t}</b><small>${x.s.name}</small></span><span class="rv sm2">${Math.round(x.g*10)/10} items left</span></a>`).join(''):'<p class="empty">Everything is marked confident. Time for a full mock exam.</p>'}</div></section>
+ <section><h2>Subjects</h2><div class="box">${SUBJ.map(s=>{const cs=comps(s),done=cs.filter(c=>lv(c.id)===2).length,p=pct(score(cs));
+  return `<a class="row" href="#${s.id}" style="--c:${s.col}"><i></i><span><b>${s.name}</b><small>${s.items} items · ${done} of ${cs.length} competencies confident</small><span class="bar"><b style="width:${p}%"></b></span></span><span class="rv">${p}%</span></a>`}).join('')}</div></section>
+ <details class="box" id="set"${showRestore||msg||confirmReset?' open':''}><summary>Dates, backup and reset</summary><div class="fs">
+  <h3>Exam dates</h3>
+  <div class="fields"><label>Board exam, day 1<input type="date" id="dBoard" value="${esc(S.board)}"></label><label>Pre-boards<input type="date" id="dPre" value="${esc(S.pre)}"></label></div>
+  <h3>Backup</h3>
+  <p class="msg" id="sy">${SYNC[sync]}</p>
+  <div class="btns"><button class="btn" id="bCopy">Copy backup code</button><button class="btn" id="bShow">${showRestore?'Cancel restore':'Restore from code'}</button></div>
+  ${showRestore?'<textarea id="rCode" placeholder="Paste a backup code"></textarea><div class="btns"><button class="btn" id="bRestore">Restore this backup</button></div>':''}
+  ${msg?`<p class="msg">${esc(msg)}</p>`:''}
+  <h3>Reset</h3>
+  <div class="btns"><button class="btn q2" id="reset">${confirmReset?'Tap again to clear all progress and notes':'Reset all progress'}</button></div>
+ </div></details>
+ </div>`;
+}
+
+function drawTrav(){
+ const s=document.getElementById('trav');if(!s)return;
+ const W=s.clientWidth||320,H=s.clientHeight||118,pad=22,ys=[.74,.34,.66,.26,.6,.36];
+ const P=ys.map((y,i)=>[pad+i*(W-2*pad)/5,y*H]);let h='';
+ SUBJ.forEach((sub,i)=>{const a=P[i],b=P[i+1],p=score(comps(sub));
+  h+=`<line class="lg" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;
+  if(p>0)h+=`<line class="lf" style="stroke:${sub.col}" x1="${a[0]}" y1="${a[1]}" x2="${a[0]+(b[0]-a[0])*p}" y2="${a[1]+(b[1]-a[1])*p}"/>`});
+ P.forEach(([x,y])=>{h+=`<polygon class="st" points="${x},${y-8} ${x-7},${y+5} ${x+7},${y+5}"/><circle cx="${x}" cy="${y+1}" r="1.6" fill="currentColor"/>`});
+ h+=`<text x="${P[0][0]-4}" y="${P[0][1]+24}">Today</text><text x="${P[5][0]+4}" y="${P[5][1]-14}" text-anchor="end">Board exam</text>`;
+ s.style.color='var(--ink)';s.innerHTML=h;
+}
+const ro=new ResizeObserver(()=>drawTrav());
+
+function subject(s){
+ const cs=comps(s),p=pct(score(cs)),si=SUBJ.indexOf(s);let part='';
+ return `<div class="wrap"><header class="sh" style="--c:${s.col}"><a class="back" href="#home">‹ Overview</a>
+ <p class="lab">Subject ${si+1} of 5 · ${s.items} items · 20% of the rating</p>
+ <h1>${s.name}</h1>
+ <div class="rd"><b>${p}%</b><span class="lab">ready, weighted by items</span></div>
+ <span class="bar"><b style="width:${p}%"></b></span>
+ <div class="key" style="--c:${s.col}"><span><i class="ck"></i>Not yet</span><span><i class="ck s1"></i>Reviewing</span><span><i class="ck s2"></i>Confident</span><span>Tap a line to change it. Numbers on the right are exam items.</span></div></header>
+ ${s.topics.map((t,ti)=>{let g='',h='';const tp=pct(score(t.c));
+  if(t.p&&t.p!==part){part=t.p;h=`<p class="part">${t.p}</p>`}
+  return h+`<article class="tp ${open.has(t.id)?'open':''}" style="--c:${s.col}">
+  <button class="th" data-tg="${t.id}" aria-expanded="${open.has(t.id)}"><span class="tno">${ti+1}</span><span class="tt">${t.t}</span>${chev}<span class="tn">${t.n} items · ${Math.round(t.n/s.items*1000)/10}% of subject · ${tp}% ready</span><span class="bar"><b style="width:${tp}%"></b></span></button>
+  <div class="tc">${t.c.map((c,ci)=>{let gh='';if(c.g&&c.g!==g){g=c.g;gh=`<h4>${c.g}</h4>`}
+   return gh+`<button class="cp s${lv(c.id)}" data-st="${c.id}" aria-label="${esc(c.x)}, ${['not yet','reviewing','confident'][lv(c.id)]}"><span class="ck"></span><span class="cx"><span class="no">${ti+1}.${ci+1}</span>${c.x}${c.k?'<em>Computation</em>':''}</span><span class="cn">${c.n}</span></button>`}).join('')}
+  <label class="nl">Notes<textarea data-note="${t.id}" rows="3" placeholder="Formulas, reviewer pages, weak spots"></textarea></label></div></article>`}).join('')}</div>`;
+}
+
+function render(){
+ const r=location.hash.slice(1)||'home',s=SUBJ.find(x=>x.id===r),route=s?r:'home';
+ nav(route);
+ const m=document.getElementById('main');
+ m.innerHTML=s?subject(s):home();
+ m.querySelectorAll('textarea[data-note]').forEach(t=>{t.value=S.notes[t.dataset.note]||''});
+ const tv=document.getElementById('trav');if(tv){ro.disconnect();ro.observe(tv);drawTrav()}
+ if(route!==lastRoute){window.scrollTo(0,0);lastRoute=route}
+}
+function paintSync(){const e=document.getElementById('sy');if(e)e.textContent=SYNC[sync]}
+
+/* saving: this device first, then the Claude account when the page runs inside Claude */
+let ref=null,dirty=false,writing=false,tm=0,retried=false;
+function save(){
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ if(!ref)return;dirty=true;clearTimeout(tm);tm=setTimeout(flush,700);
+}
+async function flush(){
+ if(writing){tm=setTimeout(flush,400);return}
+ writing=true;dirty=false;
+ try{await ref.set(JSON.parse(JSON.stringify(S)));retried=false;if(sync!=='synced'){sync='synced';paintSync()}}
+ catch(e){if(e&&e.code==='unavailable'&&!retried){retried=true;dirty=true;tm=setTimeout(flush,1200+Math.random()*800)}else{sync='offline';paintSync()}}
+ writing=false;
+}
+function clean(d){d=d||{};const st={};for(const[k,v]of Object.entries(d.st||{}))if(v===1||v===2)st[k]=v;const notes={};for(const[k,v]of Object.entries(d.notes||{}))if(typeof v==='string')notes[k]=v;
+ return{st,notes,board:okDate(d.board)?d.board:DEF_BOARD,pre:okDate(d.pre)?d.pre:'',mode:d.mode==='dark'?'dark':'light'}}
+const encode=()=>'GEBT1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+function decode(t){t=(t||'').trim();if(!t.startsWith('GEBT1:'))throw 0;return clean(JSON.parse(decodeURIComponent(escape(atob(t.slice(6))))))}
+
+document.addEventListener('click',async e=>{
+ const st=e.target.closest('[data-st]');
+ if(st){const id=st.dataset.st,v=(lv(id)+1)%3;if(v)S.st[id]=v;else delete S.st[id];save();render();return}
+ const tg=e.target.closest('[data-tg]');
+ if(tg){const id=tg.dataset.tg;open.has(id)?open.delete(id):open.add(id);tg.closest('.tp').classList.toggle('open');tg.setAttribute('aria-expanded',open.has(id));return}
+ const op=e.target.closest('[data-open]');if(op)open.add(op.dataset.open);
+ if(e.target.closest('#mode')){S.mode=S.mode==='dark'?'light':'dark';applyMode();save();drawTrav();return}
+ if(e.target.closest('#bCopy')){const code=encode();try{await navigator.clipboard.writeText(code);msg='Backup code copied. Paste it into Restore on your other device.'}catch(err){showRestore=true;msg='Copying was blocked. Select the code in the box and copy it manually.';render();const r=document.getElementById('rCode');if(r){r.value=code;r.select()}return}render();return}
+ if(e.target.closest('#bShow')){showRestore=!showRestore;msg='';render();return}
+ if(e.target.closest('#bRestore')){try{S=decode(document.getElementById('rCode').value);applyMode();save();showRestore=false;msg='Backup restored.'}catch(err){msg='That code didn’t work. Copy the whole code, starting with GEBT1:'}render();return}
+ if(e.target.closest('#reset')){
+  if(!confirmReset){confirmReset=true;render();return}
+  confirmReset=false;S={st:{},notes:{},board:S.board,pre:S.pre,mode:S.mode};open.clear();msg='Progress cleared.';save();render();
+ }
+});
+document.addEventListener('input',e=>{
+ const n=e.target.closest('textarea[data-note]');
+ if(n){const v=n.value;if(v.trim())S.notes[n.dataset.note]=v;else delete S.notes[n.dataset.note];save()}
+});
+document.addEventListener('change',e=>{
+ if(e.target.id==='dBoard'){S.board=okDate(e.target.value)?e.target.value:DEF_BOARD;save();render()}
+ if(e.target.id==='dPre'){S.pre=okDate(e.target.value)?e.target.value:'';save();render()}
+});
+window.addEventListener('hashchange',()=>{confirmReset=false;msg='';showRestore=false;render()});
+S=clean(S);applyMode();render();
+
+/* offline install (works when hosted, e.g. GitHub Pages) */
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+/* Claude account sync, only when opened inside Claude */
+(async()=>{
+ try{
+  if(!window.claude||typeof window.claude.use!=='function')return;
+  const[db,u]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+  const id=u?await u.id():null;
+  if(!db||!id)return;
+  ref=db.doc('data/users/'+id+'/state');sync='connecting';paintSync();
+  const to=setTimeout(()=>{if(sync==='connecting'){sync='offline';paintSync()}},10000);
+  let first=true;
+  ref.onSnapshot(snap=>{
+   const md=snap.metadata||{};
+   if(snap.exists){
+    if(!dirty&&!writing&&!md.hasPendingWrites){
+     S=clean(snap.data());applyMode();
+     try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+     const a=document.activeElement;if(!a||!/TEXTAREA|INPUT/.test(a.tagName))render();
+    }
+   }else if(!md.fromCache&&first)save();
+   if(!md.fromCache){clearTimeout(to);first=false;sync='synced';paintSync()}
+  },()=>{clearTimeout(to);ref=null;sync='local';paintSync()});
+ }catch(e){}
+})();
+}
+</script>
+</body>
+</html>
