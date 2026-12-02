@@ -6,13 +6,13 @@
 <meta name="theme-color" content="#f7f6f1" id="tc">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Board Track">
+<meta name="apple-mobile-web-app-title" content="GELE 2027">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<title>GE Board Track</title>
+<title>GELE 2027 Board Track</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -40,7 +40,9 @@ main{padding:0 16px 104px}
 /* top bar */
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;max-width:780px;margin:0 auto}
 .wm{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:20px;letter-spacing:.01em;display:flex;align-items:center;gap:8px}
-.wm svg{width:18px;height:18px}
+.wm svg{width:18px;height:18px;flex:none}.wm{white-space:nowrap}
+.moon{width:18px;height:18px;display:none}
+@media(max-width:480px){.ml{display:none}.moon{display:block}.wm{font-size:19px}}
 .mode{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--mute)}
 .mode .tr{width:44px;height:26px;border:1.5px solid var(--ink);border-radius:13px;position:relative;transition:background .2s}
 .mode .tr::after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:var(--ink);transition:transform .2s}
@@ -99,6 +101,10 @@ h2{font:700 21px/1.2 "Barlow Condensed",sans-serif;margin:0 0 8px}
 .bar{display:block;height:4px;background:var(--grid);margin-top:8px}
 .bar b{display:block;height:100%;background:var(--c,var(--ink));transition:width .4s}
 .empty{padding:16px;color:var(--mute)}
+.grp{font:600 16px "Barlow Condensed",sans-serif;color:var(--mute);margin:0;padding:14px 16px 2px}
+.grp+.row{border-top:0}.row+.grp{border-top:1px solid var(--rule)}
+.dr{grid-template-columns:12px minmax(0,1fr) auto}
+.dr input[type=date]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:2px;padding:6px 8px;min-height:44px;width:150px;max-width:44vw}
 /* settings */
 details.box{padding:0 16px}
 details summary{min-height:54px;display:flex;align-items:center;font:700 19px "Barlow Condensed",sans-serif;cursor:pointer;list-style:none}
@@ -157,8 +163,8 @@ textarea{resize:vertical;min-height:84px}
 <div class="app">
  <nav class="side" id="side" aria-label="Subjects"></nav>
  <main>
-  <header class="top"><a class="wm" href="#home"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 18 17H2Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="12" r="1.8" fill="currentColor"/></svg>GE Board Track</a>
-  <button class="mode" id="mode" role="switch" aria-checked="false">Dark mode<span class="tr"></span></button></header>
+  <header class="top"><a class="wm" href="#home"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 18 17H2Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="12" r="1.8" fill="currentColor"/></svg>GELE 2027 Board Track</a>
+  <button class="mode" id="mode" role="switch" aria-checked="false" aria-label="Dark mode"><svg class="moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 12.6A6.5 6.5 0 0 1 7.4 4.5a6.5 6.5 0 1 0 8.1 8.1Z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span class="ml">Dark mode</span><span class="tr"></span></button></header>
   <div id="main"><p class="lab">Loading your track…</p></div>
  </main>
 </div>
@@ -214,7 +220,7 @@ const MANIFEST='Licensed Geodetic Engineer · Board topnotcher, September 2027';
 const LINES=['A closed traverse starts with one measured line.','Precision is built every day, not on exam day.','Find the error, apply the correction, keep moving.','Every benchmark you set today is control for tomorrow.','Small corrections, applied consistently, close the loop.','You don’t need perfect conditions. You need good observations.','Measure again, then trust your work.','Steady pace, true bearing.','Today: one topic, fully closed.','Future clients will trust your coordinates. Earn that trust now.','“Engr.” is earned one review session at a time.','An error you find in review is one you won’t make in the exam.','Hold your line of sight on September.','Consistency beats intensity. Show up again tomorrow.','The license is the destination; the review is the survey.'];
 
 const DEF_BOARD='2027-09-30',KEY='geboard-track-v1';
-let S={st:{},notes:{},board:DEF_BOARD,pre:'',mode:'light'};
+let S={st:{},notes:{},board:DEF_BOARD,pb:{mid:{},f1:'',f2:''},mode:'light'};
 try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 const open=new Set();let confirmReset=false,sync='local',lastRoute='',showRestore=false,msg='';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -226,6 +232,9 @@ const okDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'');
 const toDate=d=>{const[y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd)};
 const days=d=>{if(!okDate(d))return null;const n=new Date();n.setHours(0,0,0,0);return Math.round((toDate(d)-n)/864e5)};
 const fmt=d=>okDate(d)?toDate(d).toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric',year:'numeric'}):'';
+const when=d=>{if(!okDate(d))return'No date yet';const n=days(d);return n>1?`in ${n} days`:n===1?'Tomorrow':n===0?'Today':'Done'};
+function events(){const ev=[];SUBJ.forEach(s=>{const d=S.pb.mid[s.id];if(okDate(d))ev.push({d,l:'Midterm · '+s.short})});
+ if(okDate(S.pb.f1))ev.push({d:S.pb.f1,l:'Finals · day 1'});if(okDate(S.pb.f2))ev.push({d:S.pb.f2,l:'Finals · day 2'});return ev.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)}
 const chev='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 const SYNC={synced:'Synced to your Claude account across your devices.',connecting:'Connecting to sync…',offline:'Sync can’t be reached right now; changes are kept on this device.',local:'Saved on this device. To move your progress to your other device, copy a backup code here and restore it there.'};
 const today=()=>{const n=new Date();return Math.floor((n-new Date(n.getFullYear(),0,0))/864e5)};
@@ -243,15 +252,17 @@ function nav(route){
 }
 
 function home(){
- const all=SUBJ.flatMap(comps),bd=days(S.board),pd=days(S.pre);
- const preNum=okDate(S.pre)?(pd>0?`${pd}<small>days</small>`:pd===0?'Today':'Done'):'–';
+ const all=SUBJ.flatMap(comps),bd=days(S.board),ev=events(),nx=ev.find(e=>days(e.d)>=0);
+ const preNum=nx?(days(nx.d)>0?`${days(nx.d)}<small>days</small>`:'Today'):ev.length?'Done':'–';
+ const preSub=nx?nx.l:ev.length?'All pre-boards taken':'Add dates below';
+ const drow=(key,val,title,col,lab)=>`<div class="row dr" style="--c:${col}"><i></i><span><b>${title}</b><small>${esc(when(val))}</small></span><input type="date" data-pb="${key}" value="${esc(val||'')}" aria-label="${lab}"></div>`;
  const gaps=SUBJ.flatMap(s=>s.topics.map(t=>({s,t,g:t.c.reduce((a,c)=>a+c.n*(2-lv(c.id))/2,0)}))).filter(x=>x.g>0).sort((a,b)=>b.g-a.g).slice(0,5);
  return `<div class="wrap">
  <section class="tb" aria-label="Title block">
   <div class="tb-top"><p class="lab">Geodetic Engineers Licensure Examination 2027</p><h1 class="nm">${NAME}</h1><p class="mf">${MANIFEST}</p></div>
   <div class="cells">
    <div class="cell"><span class="lab">Board exam</span><span class="num">${bd==null?'–':Math.max(bd,0)}<small>days</small></span><span class="sm">${esc(fmt(S.board))}</span></div>
-   <div class="cell"><span class="lab">Pre-boards</span><span class="num">${preNum}</span><span class="sm">${okDate(S.pre)?esc(fmt(S.pre)):'Set the date below'}</span></div>
+   <div class="cell"><span class="lab">Pre-boards</span><span class="num">${preNum}</span><span class="sm">${esc(preSub)}</span></div>
    <div class="cell"><span class="lab">Readiness</span><span class="num">${pct(score(all))}<small>%</small></span><span class="sm">Weighted by items</span></div>
   </div>
   <div class="trav"><svg id="trav" role="img" aria-label="Readiness traverse, one leg per subject"></svg>
@@ -259,11 +270,17 @@ function home(){
   <div class="tb-foot"><span class="lab">Line of the day</span><p class="q">${LINES[today()%LINES.length]}</p></div>
  </section>
  <section><h2>Priority: biggest gaps by exam items</h2><div class="box">${gaps.length?gaps.map(x=>`<a class="row" href="#${x.s.id}" data-open="${x.t.id}" style="--c:${x.s.col}"><i></i><span><b>${x.t.t}</b><small>${x.s.name}</small></span><span class="rv sm2">${Math.round(x.g*10)/10} items left</span></a>`).join(''):'<p class="empty">Everything is marked confident. Time for a full mock exam.</p>'}</div></section>
+ <section><h2>Pre-boards</h2><div class="box">
+  <p class="grp">Midterms · one modular exam per subject</p>
+  ${SUBJ.map(s=>drow('mid:'+s.id,S.pb.mid[s.id],s.name,s.col,s.name+' midterm date')).join('')}
+  <p class="grp">Finals · same format as the boards</p>
+  ${drow('f1',S.pb.f1,'Day 1 · 3 exams','var(--ink)','Finals day 1 date')}${drow('f2',S.pb.f2,'Day 2 · 2 exams','var(--ink)','Finals day 2 date')}
+ </div></section>
  <section><h2>Subjects</h2><div class="box">${SUBJ.map(s=>{const cs=comps(s),done=cs.filter(c=>lv(c.id)===2).length,p=pct(score(cs));
   return `<a class="row" href="#${s.id}" style="--c:${s.col}"><i></i><span><b>${s.name}</b><small>${s.items} items · ${done} of ${cs.length} competencies confident</small><span class="bar"><b style="width:${p}%"></b></span></span><span class="rv">${p}%</span></a>`}).join('')}</div></section>
  <details class="box" id="set"${showRestore||msg||confirmReset?' open':''}><summary>Dates, backup and reset</summary><div class="fs">
-  <h3>Exam dates</h3>
-  <div class="fields"><label>Board exam, day 1<input type="date" id="dBoard" value="${esc(S.board)}"></label><label>Pre-boards<input type="date" id="dPre" value="${esc(S.pre)}"></label></div>
+  <h3>Board exam date</h3>
+  <div class="fields"><label>Board exam, day 1<input type="date" id="dBoard" value="${esc(S.board)}"></label></div>
   <h3>Backup</h3>
   <p class="msg" id="sy">${SYNC[sync]}</p>
   <div class="btns"><button class="btn" id="bCopy">Copy backup code</button><button class="btn" id="bShow">${showRestore?'Cancel restore':'Restore from code'}</button></div>
@@ -292,6 +309,7 @@ function subject(s){
  const cs=comps(s),p=pct(score(cs)),si=SUBJ.indexOf(s);let part='';
  return `<div class="wrap"><header class="sh" style="--c:${s.col}"><a class="back" href="#home">‹ Overview</a>
  <p class="lab">Subject ${si+1} of 5 · ${s.items} items · 20% of the rating</p>
+ <p class="lab">Midterm modular exam: ${okDate(S.pb.mid[s.id])?esc(fmt(S.pb.mid[s.id]))+' · '+esc(when(S.pb.mid[s.id])):'date not set yet'}</p>
  <h1>${s.name}</h1>
  <div class="rd"><b>${p}%</b><span class="lab">ready, weighted by items</span></div>
  <span class="bar"><b style="width:${p}%"></b></span>
@@ -329,8 +347,9 @@ async function flush(){
  catch(e){if(e&&e.code==='unavailable'&&!retried){retried=true;dirty=true;tm=setTimeout(flush,1200+Math.random()*800)}else{sync='offline';paintSync()}}
  writing=false;
 }
+function cleanPb(p){p=p||{};const mid={};SUBJ.forEach(s=>{const v=p.mid&&p.mid[s.id];if(okDate(v))mid[s.id]=v});return{mid,f1:okDate(p.f1)?p.f1:'',f2:okDate(p.f2)?p.f2:''}}
 function clean(d){d=d||{};const st={};for(const[k,v]of Object.entries(d.st||{}))if(v===1||v===2)st[k]=v;const notes={};for(const[k,v]of Object.entries(d.notes||{}))if(typeof v==='string')notes[k]=v;
- return{st,notes,board:okDate(d.board)?d.board:DEF_BOARD,pre:okDate(d.pre)?d.pre:'',mode:d.mode==='dark'?'dark':'light'}}
+ return{st,notes,board:okDate(d.board)?d.board:DEF_BOARD,pb:cleanPb(d.pb),mode:d.mode==='dark'?'dark':'light'}}
 const encode=()=>'GEBT1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
 function decode(t){t=(t||'').trim();if(!t.startsWith('GEBT1:'))throw 0;return clean(JSON.parse(decodeURIComponent(escape(atob(t.slice(6))))))}
 
@@ -346,7 +365,7 @@ document.addEventListener('click',async e=>{
  if(e.target.closest('#bRestore')){try{S=decode(document.getElementById('rCode').value);applyMode();save();showRestore=false;msg='Backup restored.'}catch(err){msg='That code didn’t work. Copy the whole code, starting with GEBT1:'}render();return}
  if(e.target.closest('#reset')){
   if(!confirmReset){confirmReset=true;render();return}
-  confirmReset=false;S={st:{},notes:{},board:S.board,pre:S.pre,mode:S.mode};open.clear();msg='Progress cleared.';save();render();
+  confirmReset=false;S={st:{},notes:{},board:S.board,pb:S.pb,mode:S.mode};open.clear();msg='Progress cleared.';save();render();
  }
 });
 document.addEventListener('input',e=>{
@@ -355,7 +374,8 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
  if(e.target.id==='dBoard'){S.board=okDate(e.target.value)?e.target.value:DEF_BOARD;save();render()}
- if(e.target.id==='dPre'){S.pre=okDate(e.target.value)?e.target.value:'';save();render()}
+ const pb=e.target.closest('[data-pb]');
+ if(pb){const k=pb.dataset.pb,v=okDate(pb.value)?pb.value:'';if(k.startsWith('mid:')){const id=k.slice(4);if(v)S.pb.mid[id]=v;else delete S.pb.mid[id]}else S.pb[k]=v;save();render()}
 });
 window.addEventListener('hashchange',()=>{confirmReset=false;msg='';showRestore=false;render()});
 S=clean(S);applyMode();render();

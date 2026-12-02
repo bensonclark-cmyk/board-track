@@ -1,4 +1,4 @@
-# GE Board Track
+# GELE 2027 Board Track
 
 A study tracker for the Geodetic Engineer Licensure Examination, organized by the five board subjects and the competencies in the PRC Table of Specifications.
 

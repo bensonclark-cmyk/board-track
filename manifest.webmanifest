@@ -1,6 +1,6 @@
 {
-  "name": "GE Board Track",
-  "short_name": "Board Track",
+  "name": "GELE 2027 Board Track",
+  "short_name": "GELE 2027",
   "description": "Study tracker for the Geodetic Engineer Licensure Examination, built on the PRC Table of Specifications.",
   "start_url": "./",
   "scope": "./",
