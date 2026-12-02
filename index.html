@@ -104,7 +104,9 @@ h2{font:700 21px/1.2 "Barlow Condensed",sans-serif;margin:0 0 8px}
 .grp{font:600 16px "Barlow Condensed",sans-serif;color:var(--mute);margin:0;padding:14px 16px 2px}
 .grp+.row{border-top:0}.row+.grp{border-top:1px solid var(--rule)}
 .dr{grid-template-columns:12px minmax(0,1fr) auto}
-.dr input[type=date]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:2px;padding:6px 8px;min-height:44px;width:150px;max-width:44vw}
+.dw{display:flex;align-items:center;gap:2px}
+.clr{width:40px;height:44px;display:grid;place-items:center;font-size:24px;line-height:1;color:var(--mute);margin-right:-10px}
+.dr input[type=date]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:2px;padding:6px 8px;min-height:44px;width:150px;max-width:40vw}
 /* settings */
 details.box{padding:0 16px}
 details summary{min-height:54px;display:flex;align-items:center;font:700 19px "Barlow Condensed",sans-serif;cursor:pointer;list-style:none}
@@ -232,7 +234,7 @@ const okDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'');
 const toDate=d=>{const[y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd)};
 const days=d=>{if(!okDate(d))return null;const n=new Date();n.setHours(0,0,0,0);return Math.round((toDate(d)-n)/864e5)};
 const fmt=d=>okDate(d)?toDate(d).toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric',year:'numeric'}):'';
-const when=d=>{if(!okDate(d))return'No date yet';const n=days(d);return n>1?`in ${n} days`:n===1?'Tomorrow':n===0?'Today':'Done'};
+const when=d=>{if(!okDate(d))return'';const n=days(d);return n>1?`in ${n} days`:n===1?'Tomorrow':n===0?'Today':'Done'};
 function events(){const ev=[];SUBJ.forEach(s=>{const d=S.pb.mid[s.id];if(okDate(d))ev.push({d,l:'Midterm · '+s.short})});
  if(okDate(S.pb.f1))ev.push({d:S.pb.f1,l:'Finals · day 1'});if(okDate(S.pb.f2))ev.push({d:S.pb.f2,l:'Finals · day 2'});return ev.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)}
 const chev='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
@@ -254,8 +256,8 @@ function nav(route){
 function home(){
  const all=SUBJ.flatMap(comps),bd=days(S.board),ev=events(),nx=ev.find(e=>days(e.d)>=0);
  const preNum=nx?(days(nx.d)>0?`${days(nx.d)}<small>days</small>`:'Today'):ev.length?'Done':'–';
- const preSub=nx?nx.l:ev.length?'All pre-boards taken':'Add dates below';
- const drow=(key,val,title,col,lab)=>`<div class="row dr" style="--c:${col}"><i></i><span><b>${title}</b><small>${esc(when(val))}</small></span><input type="date" data-pb="${key}" value="${esc(val||'')}" aria-label="${lab}"></div>`;
+ const preSub=nx?nx.l:'';
+ const drow=(key,val,title,col,lab)=>`<div class="row dr" style="--c:${col}"><i></i><span><b>${title}</b>${okDate(val)?`<small>${esc(when(val))}</small>`:''}</span><span class="dw"><input type="date" data-pb="${key}" value="${esc(val||'')}" aria-label="${lab}">${okDate(val)?`<button class="clr" data-clr="${key}" aria-label="Clear ${lab}">×</button>`:''}</span></div>`;
  const gaps=SUBJ.flatMap(s=>s.topics.map(t=>({s,t,g:t.c.reduce((a,c)=>a+c.n*(2-lv(c.id))/2,0)}))).filter(x=>x.g>0).sort((a,b)=>b.g-a.g).slice(0,5);
  return `<div class="wrap">
  <section class="tb" aria-label="Title block">
@@ -263,17 +265,17 @@ function home(){
   <div class="cells">
    <div class="cell"><span class="lab">Board exam</span><span class="num">${bd==null?'–':Math.max(bd,0)}<small>days</small></span><span class="sm">${esc(fmt(S.board))}</span></div>
    <div class="cell"><span class="lab">Pre-boards</span><span class="num">${preNum}</span><span class="sm">${esc(preSub)}</span></div>
-   <div class="cell"><span class="lab">Readiness</span><span class="num">${pct(score(all))}<small>%</small></span><span class="sm">Weighted by items</span></div>
+   <div class="cell"><span class="lab">Readiness</span><span class="num">${pct(score(all))}<small>%</small></span></div>
   </div>
   <div class="trav"><svg id="trav" role="img" aria-label="Readiness traverse, one leg per subject"></svg>
    <div class="legs">${SUBJ.map(s=>`<div><b>${s.short}</b><span>${pct(score(comps(s)))}%</span></div>`).join('')}</div></div>
   <div class="tb-foot"><span class="lab">Line of the day</span><p class="q">${LINES[today()%LINES.length]}</p></div>
  </section>
- <section><h2>Priority: biggest gaps by exam items</h2><div class="box">${gaps.length?gaps.map(x=>`<a class="row" href="#${x.s.id}" data-open="${x.t.id}" style="--c:${x.s.col}"><i></i><span><b>${x.t.t}</b><small>${x.s.name}</small></span><span class="rv sm2">${Math.round(x.g*10)/10} items left</span></a>`).join(''):'<p class="empty">Everything is marked confident. Time for a full mock exam.</p>'}</div></section>
+ <section><h2>Priority</h2><div class="box">${gaps.length?gaps.map(x=>`<a class="row" href="#${x.s.id}" data-open="${x.t.id}" style="--c:${x.s.col}"><i></i><span><b>${x.t.t}</b><small>${x.s.name}</small></span><span class="rv sm2">${Math.round(x.g*10)/10} items left</span></a>`).join(''):'<p class="empty">Everything is marked confident. Time for a full mock exam.</p>'}</div></section>
  <section><h2>Pre-boards</h2><div class="box">
-  <p class="grp">Midterms · one modular exam per subject</p>
+  <p class="grp">Midterms</p>
   ${SUBJ.map(s=>drow('mid:'+s.id,S.pb.mid[s.id],s.name,s.col,s.name+' midterm date')).join('')}
-  <p class="grp">Finals · same format as the boards</p>
+  <p class="grp">Finals</p>
   ${drow('f1',S.pb.f1,'Day 1 · 3 exams','var(--ink)','Finals day 1 date')}${drow('f2',S.pb.f2,'Day 2 · 2 exams','var(--ink)','Finals day 2 date')}
  </div></section>
  <section><h2>Subjects</h2><div class="box">${SUBJ.map(s=>{const cs=comps(s),done=cs.filter(c=>lv(c.id)===2).length,p=pct(score(cs));
@@ -282,7 +284,7 @@ function home(){
   <h3>Board exam date</h3>
   <div class="fields"><label>Board exam, day 1<input type="date" id="dBoard" value="${esc(S.board)}"></label></div>
   <h3>Backup</h3>
-  <p class="msg" id="sy">${SYNC[sync]}</p>
+  <p class="msg" id="sy">${sync==="offline"?SYNC.offline:""}</p>
   <div class="btns"><button class="btn" id="bCopy">Copy backup code</button><button class="btn" id="bShow">${showRestore?'Cancel restore':'Restore from code'}</button></div>
   ${showRestore?'<textarea id="rCode" placeholder="Paste a backup code"></textarea><div class="btns"><button class="btn" id="bRestore">Restore this backup</button></div>':''}
   ${msg?`<p class="msg">${esc(msg)}</p>`:''}
@@ -308,16 +310,16 @@ const ro=new ResizeObserver(()=>drawTrav());
 function subject(s){
  const cs=comps(s),p=pct(score(cs)),si=SUBJ.indexOf(s);let part='';
  return `<div class="wrap"><header class="sh" style="--c:${s.col}"><a class="back" href="#home">‹ Overview</a>
- <p class="lab">Subject ${si+1} of 5 · ${s.items} items · 20% of the rating</p>
- <p class="lab">Midterm modular exam: ${okDate(S.pb.mid[s.id])?esc(fmt(S.pb.mid[s.id]))+' · '+esc(when(S.pb.mid[s.id])):'date not set yet'}</p>
+ <p class="lab">${s.items} items · 20% of the rating</p>
+ ${okDate(S.pb.mid[s.id])?`<p class="lab">Midterm: ${esc(fmt(S.pb.mid[s.id]))} · ${esc(when(S.pb.mid[s.id]))}</p>`:''}
  <h1>${s.name}</h1>
- <div class="rd"><b>${p}%</b><span class="lab">ready, weighted by items</span></div>
+ <div class="rd"><b>${p}%</b><span class="lab">ready</span></div>
  <span class="bar"><b style="width:${p}%"></b></span>
- <div class="key" style="--c:${s.col}"><span><i class="ck"></i>Not yet</span><span><i class="ck s1"></i>Reviewing</span><span><i class="ck s2"></i>Confident</span><span>Tap a line to change it. Numbers on the right are exam items.</span></div></header>
+ <div class="key" style="--c:${s.col}"><span><i class="ck"></i>Not yet</span><span><i class="ck s1"></i>Reviewing</span><span><i class="ck s2"></i>Confident</span></div></header>
  ${s.topics.map((t,ti)=>{let g='',h='';const tp=pct(score(t.c));
   if(t.p&&t.p!==part){part=t.p;h=`<p class="part">${t.p}</p>`}
   return h+`<article class="tp ${open.has(t.id)?'open':''}" style="--c:${s.col}">
-  <button class="th" data-tg="${t.id}" aria-expanded="${open.has(t.id)}"><span class="tno">${ti+1}</span><span class="tt">${t.t}</span>${chev}<span class="tn">${t.n} items · ${Math.round(t.n/s.items*1000)/10}% of subject · ${tp}% ready</span><span class="bar"><b style="width:${tp}%"></b></span></button>
+  <button class="th" data-tg="${t.id}" aria-expanded="${open.has(t.id)}"><span class="tno">${ti+1}</span><span class="tt">${t.t}</span>${chev}<span class="tn">${t.n} items · ${tp}% ready</span><span class="bar"><b style="width:${tp}%"></b></span></button>
   <div class="tc">${t.c.map((c,ci)=>{let gh='';if(c.g&&c.g!==g){g=c.g;gh=`<h4>${c.g}</h4>`}
    return gh+`<button class="cp s${lv(c.id)}" data-st="${c.id}" aria-label="${esc(c.x)}, ${['not yet','reviewing','confident'][lv(c.id)]}"><span class="ck"></span><span class="cx"><span class="no">${ti+1}.${ci+1}</span>${c.x}${c.k?'<em>Computation</em>':''}</span><span class="cn">${c.n}</span></button>`}).join('')}
   <label class="nl">Notes<textarea data-note="${t.id}" rows="3" placeholder="Formulas, reviewer pages, weak spots"></textarea></label></div></article>`}).join('')}</div>`;
@@ -332,7 +334,7 @@ function render(){
  const tv=document.getElementById('trav');if(tv){ro.disconnect();ro.observe(tv);drawTrav()}
  if(route!==lastRoute){window.scrollTo(0,0);lastRoute=route}
 }
-function paintSync(){const e=document.getElementById('sy');if(e)e.textContent=SYNC[sync]}
+function paintSync(){const e=document.getElementById('sy');if(e)e.textContent=sync==='offline'?SYNC.offline:''}
 
 /* saving: this device first, then the Claude account when the page runs inside Claude */
 let ref=null,dirty=false,writing=false,tm=0,retried=false;
@@ -358,6 +360,8 @@ document.addEventListener('click',async e=>{
  if(st){const id=st.dataset.st,v=(lv(id)+1)%3;if(v)S.st[id]=v;else delete S.st[id];save();render();return}
  const tg=e.target.closest('[data-tg]');
  if(tg){const id=tg.dataset.tg;open.has(id)?open.delete(id):open.add(id);tg.closest('.tp').classList.toggle('open');tg.setAttribute('aria-expanded',open.has(id));return}
+ const cl=e.target.closest('[data-clr]');
+ if(cl){const k=cl.dataset.clr;if(k.startsWith('mid:'))delete S.pb.mid[k.slice(4)];else S.pb[k]='';save();render();return}
  const op=e.target.closest('[data-open]');if(op)open.add(op.dataset.open);
  if(e.target.closest('#mode')){S.mode=S.mode==='dark'?'light':'dark';applyMode();save();drawTrav();return}
  if(e.target.closest('#bCopy')){const code=encode();try{await navigator.clipboard.writeText(code);msg='Backup code copied. Paste it into Restore on your other device.'}catch(err){showRestore=true;msg='Copying was blocked. Select the code in the box and copy it manually.';render();const r=document.getElementById('rCode');if(r){r.value=code;r.select()}return}render();return}
