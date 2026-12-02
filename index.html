@@ -119,6 +119,8 @@ details[open] summary::after{content:"−"}
 .fields label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
 input[type=date],textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:2px;padding:10px 12px;min-height:44px;width:100%}
 textarea{resize:vertical;min-height:84px}
+input[type=email],input[type=password]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:2px;padding:10px 12px;min-height:44px;width:100%}
+.btn[disabled]{opacity:.5}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
 .btn{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);font-weight:600;font-size:15px}
 .btn.q2{border-color:var(--rule);color:var(--geod)}
@@ -221,7 +223,11 @@ const NAME='Engr. Benson Clark Brazil Dagalea, RGE';
 const MANIFEST='Licensed Geodetic Engineer · Board topnotcher, September 2027';
 const LINES=['A closed traverse starts with one measured line.','Precision is built every day, not on exam day.','Find the error, apply the correction, keep moving.','Every benchmark you set today is control for tomorrow.','Small corrections, applied consistently, close the loop.','You don’t need perfect conditions. You need good observations.','Measure again, then trust your work.','Steady pace, true bearing.','Today: one topic, fully closed.','Future clients will trust your coordinates. Earn that trust now.','“Engr.” is earned one review session at a time.','An error you find in review is one you won’t make in the exam.','Hold your line of sight on September.','Consistency beats intensity. Show up again tomorrow.','The license is the destination; the review is the survey.'];
 
+/* Firebase project for syncing between devices. Paste the web app config here. */
+const FB=null;
+const FBV='13.3.0';
 const DEF_BOARD='2027-09-30',KEY='geboard-track-v1';
+let fb=null,fbEmail='',fbMsg='',fbBusy=false,unsub=null,fbTyped='';
 let S={st:{},notes:{},board:DEF_BOARD,pb:{mid:{},f1:'',f2:''},mode:'light'};
 try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 const open=new Set();let confirmReset=false,sync='local',lastRoute='',showRestore=false,msg='';
@@ -280,7 +286,8 @@ function home(){
  </div></section>
  <section><h2>Subjects</h2><div class="box">${SUBJ.map(s=>{const cs=comps(s),done=cs.filter(c=>lv(c.id)===2).length,p=pct(score(cs));
   return `<a class="row" href="#${s.id}" style="--c:${s.col}"><i></i><span><b>${s.name}</b><small>${s.items} items · ${done} of ${cs.length} competencies confident</small><span class="bar"><b style="width:${p}%"></b></span></span><span class="rv">${p}%</span></a>`}).join('')}</div></section>
- <details class="box" id="set"${showRestore||msg||confirmReset?' open':''}><summary>Dates, backup and reset</summary><div class="fs">
+ <details class="box" id="set"${showRestore||msg||confirmReset||fbMsg?' open':''}><summary>${FB&&!window.claude?'Sync, dates and backup':'Dates, backup and reset'}</summary><div class="fs">
+  ${FB&&!window.claude?syncBox():''}
   <h3>Board exam date</h3>
   <div class="fields"><label>Board exam, day 1<input type="date" id="dBoard" value="${esc(S.board)}"></label></div>
   <h3>Backup</h3>
@@ -294,6 +301,13 @@ function home(){
  </div>`;
 }
 
+function syncBox(){
+ const m=fbMsg?`<p class="msg">${esc(fbMsg)}</p>`:'';
+ if(!fb)return `<h3>Sync</h3><p class="msg">Loading…</p>${m}`;
+ if(fbEmail)return `<h3>Sync</h3><p class="msg">Signed in as ${esc(fbEmail)}${sync==='synced'?' · synced':sync==='connecting'?' · connecting…':''}</p>${m}<div class="btns"><button class="btn" id="fbOut">Sign out</button></div>`;
+ return `<h3>Sync</h3><div class="fields"><label>Email<input type="email" id="fbE" autocomplete="username" autocapitalize="none" value="${esc(fbTyped)}"></label><label>Password<input type="password" id="fbP" autocomplete="current-password"></label></div>${m}
+ <div class="btns"><button class="btn" id="fbIn"${fbBusy?' disabled':''}>Sign in</button><button class="btn" id="fbNew"${fbBusy?' disabled':''}>Create account</button></div>`;
+}
 function drawTrav(){
  const s=document.getElementById('trav');if(!s)return;
  const W=s.clientWidth||320,H=s.clientHeight||118,pad=22,ys=[.74,.34,.66,.26,.6,.36];
@@ -388,29 +402,68 @@ S=clean(S);applyMode();render();
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
-/* Claude account sync, only when opened inside Claude */
+/* remote state: Claude account inside Claude, Firebase on the hosted site */
+let first=true,loadTo=0;
+function watchStart(){first=true;sync='connecting';paintSync();clearTimeout(loadTo);loadTo=setTimeout(()=>{if(sync==='connecting'){sync='offline';paintSync()}},10000)}
+function onRemote(snap){
+ const md=snap.metadata||{};
+ if(snap.exists){
+  if(!dirty&&!writing&&!md.hasPendingWrites){
+   S=clean(snap.data());applyMode();
+   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+   const a=document.activeElement;if(!a||!/TEXTAREA|INPUT/.test(a.tagName))render();
+  }
+ }else if(!md.fromCache&&first)save();
+ if(!md.fromCache){clearTimeout(loadTo);first=false;if(sync!=='synced'){sync='synced';paintSync();if(FB)render()}}
+}
+function onRemoteErr(){clearTimeout(loadTo);ref=null;sync='local';paintSync()}
+
 (async()=>{
  try{
   if(!window.claude||typeof window.claude.use!=='function')return;
   const[db,u]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
   const id=u?await u.id():null;
   if(!db||!id)return;
-  ref=db.doc('data/users/'+id+'/state');sync='connecting';paintSync();
-  const to=setTimeout(()=>{if(sync==='connecting'){sync='offline';paintSync()}},10000);
-  let first=true;
-  ref.onSnapshot(snap=>{
-   const md=snap.metadata||{};
-   if(snap.exists){
-    if(!dirty&&!writing&&!md.hasPendingWrites){
-     S=clean(snap.data());applyMode();
-     try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
-     const a=document.activeElement;if(!a||!/TEXTAREA|INPUT/.test(a.tagName))render();
-    }
-   }else if(!md.fromCache&&first)save();
-   if(!md.fromCache){clearTimeout(to);first=false;sync='synced';paintSync()}
-  },()=>{clearTimeout(to);ref=null;sync='local';paintSync()});
+  ref=db.doc('data/users/'+id+'/state');watchStart();
+  ref.onSnapshot(onRemote,onRemoteErr);
  }catch(e){}
 })();
+
+const AUTHMSG={'auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'No account with that email yet. Tap Create account.','auth/email-already-in-use':'That email already has an account. Tap Sign in.','auth/weak-password':'Use at least 6 characters for the password.','auth/invalid-email':'That email address doesn’t look right.','auth/missing-password':'Enter a password.','auth/network-request-failed':'No internet connection.','auth/too-many-requests':'Too many tries. Wait a minute and try again.'};
+async function startFirebase(){
+ if(!FB||window.claude)return;
+ try{
+  const base='https://www.gstatic.com/firebasejs/'+FBV+'/';
+  const[a,au,fs]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
+  const app=a.initializeApp(FB);
+  fb={auth:au.getAuth(app),au,db:fs.getFirestore(app),fs};
+  au.onAuthStateChanged(fb.auth,u=>{
+   if(unsub){unsub();unsub=null}
+   ref=null;fbEmail=u?(u.email||'Signed in'):'';
+   if(u){
+    const d=fs.doc(fb.db,'users',u.uid);
+    ref={set:data=>fs.setDoc(d,data)};watchStart();
+    unsub=fs.onSnapshot(d,s=>onRemote({exists:s.exists(),data:()=>s.data(),metadata:s.metadata}),onRemoteErr);
+   }else sync='local';
+   render();
+  });
+  render();
+ }catch(e){fbMsg='Sync couldn’t load. Check your internet connection and reopen the app.';render()}
+}
+async function fbAuth(create){
+ if(!fb||fbBusy)return;
+ const em=fbTyped=(document.getElementById('fbE').value||'').trim(),pw=document.getElementById('fbP').value||'';
+ fbBusy=true;fbMsg='';
+ try{await (create?fb.au.createUserWithEmailAndPassword:fb.au.signInWithEmailAndPassword)(fb.auth,em,pw);fbMsg=''}
+ catch(e){fbMsg=AUTHMSG[e&&e.code]||'Couldn’t sign in. Try again.'}
+ fbBusy=false;render();
+}
+document.addEventListener('click',e=>{
+ if(e.target.closest('#fbIn'))fbAuth(false);
+ if(e.target.closest('#fbNew'))fbAuth(true);
+ if(e.target.closest('#fbOut')&&fb){fb.au.signOut(fb.auth);fbMsg=''}
+});
+startFirebase();
 }
 </script>
 </body>
