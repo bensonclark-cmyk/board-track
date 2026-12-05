@@ -10,5 +10,5 @@ A study tracker for the Geodetic Engineer Licensure Examination, organized by th
 3. Open it from the Home Screen icon. It works offline after the first visit.
 
 ## Notes
-- Progress and notes are saved on each device. Use **Dates, backup and reset → Copy backup code** on one device and **Restore from code** on the other to move them across.
+- Progress, notes and tips are saved on the device. Use **Settings → Copy Backup Code** to keep a backup, and **Restore from Code** to bring it back.
 - Plain HTML, no build step. `index.html` is the app, `sw.js` handles offline use (bump `VERSION` in it after changing `index.html`).
