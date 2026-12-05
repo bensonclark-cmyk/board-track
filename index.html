@@ -154,6 +154,16 @@ textarea::placeholder,input::placeholder{color:var(--ter)}
 .bang{color:var(--orange);font-weight:700;margin-right:4px}
 .tip .gp{color:var(--sec)}
 .add{grid-template-columns:24px minmax(0,1fr);--in:52px}
+.gr{display:flex;align-items:baseline;gap:16px}
+.eb{color:var(--tint);font-size:17px;font-weight:400;min-height:32px;letter-spacing:0}.eb.done{font-weight:600}
+.rm{width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;margin-top:3px}
+.rm svg{width:12px;height:12px}
+.tip.ed{grid-template-columns:24px minmax(0,1fr);align-items:center}
+.cp.ed{grid-template-columns:24px minmax(0,1fr) auto;align-items:center}
+.ei{display:block;font:inherit;font-size:16px;line-height:1.35;color:var(--label);background:var(--bg);border:0;border-radius:8px;padding:8px 10px;width:100%;outline:none;resize:none;min-height:0;overflow:hidden}
+.ei:focus{box-shadow:0 0 0 2px var(--tint)}
+.en{font:inherit;font-size:16px;width:52px;text-align:center;color:var(--label);background:var(--bg);border:0;border-radius:8px;padding:8px 4px;-moz-appearance:textfield}
+.en::-webkit-outer-spin-button,.en::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .tip .tx{text-align:start;line-height:1.4;padding:1px 0}
 .tip .hn{display:inline-block;width:16px;height:16px;margin-left:6px;vertical-align:-2px;color:var(--sec)}
 .tnote{background:var(--bg);margin:0 12px 10px 52px;border-radius:10px;padding:2px 12px 8px}
@@ -258,7 +268,7 @@ const TIPS={
 const TIP_ORDER=['math','surveying','laws','geodesy','cartography'];
 
 const NAME='Engr. Benson Clark B. Dagalea';
-const MANIFEST='Registered Geodetic Engineer · Board Topnotcher, GELE 2027';
+const MANIFEST='Registered Geodetic Engineer<br>Board Topnotcher, GELE 2027';
 const LINES=['A closed traverse starts with one measured line.','Precision is built every day, not on exam day.','Find the error, apply the correction, keep moving.','Every benchmark you set today is control for tomorrow.','Small corrections, applied consistently, close the loop.','You don’t need perfect conditions. You need good observations.','Measure again, then trust your work.','Steady pace, true bearing.','Today: one topic, fully closed.','Future clients will trust your coordinates. Earn that trust now.','“Engr.” is earned one review session at a time.','An error you find in review is one you won’t make in the exam.','Hold your line of sight on September.','Consistency beats intensity. Show up again tomorrow.','The license is the destination; the review is the survey.'];
 
 const ICON={
@@ -282,18 +292,22 @@ const QUOTE='<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColo
 const CHEV='<svg class="chev" viewBox="0 0 9 15" aria-hidden="true"><path d="M1.5 1.5 7.5 7.5 1.5 13.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ROT='<svg class="rot" viewBox="0 0 15 15" aria-hidden="true"><path d="M5 2l5.5 5.5L5 13" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const XC='<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M7 7l6 6M13 7l-6 6" stroke="var(--cell)" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const MINUS='<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 const PLUS='<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const BACK='<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 4 6.5 11l7 7"/></svg>';
 const TOP=left=>`<div class="bar">${left||'<span></span>'}<div class="acts"><a class="ib" href="#search" aria-label="Search">${svg('search',1.8)}</a><div class="seg" role="radiogroup" aria-label="Appearance">${['light','dark'].map(m=>`<button role="radio" data-set-mode="${m}" aria-checked="${S.mode===m}" aria-label="${m==='light'?'Light':'Dark'}">${svg(m==='light'?'sun':'moon',1.8)}</button>`).join('')}</div><a class="ib" href="#settings" aria-label="Settings">${svg('gear',1.6)}</a></div></div>`;
 const ic=s=>`<span class="ic" style="background:${s.col}">${svg(s.id,1.9)}</span>`;
 
 const DEF_BOARD='2027-09-30',KEY='geboard-track-v1';
-let S={st:{},notes:{},board:DEF_BOARD,pb:{mid:{},f1:'',f2:''},mode:'light',tips:{},my:{},tn:{},sc:{mid:{},fin:{}}};
+let S={st:{},notes:{},board:DEF_BOARD,pb:{mid:{},f1:'',f2:''},mode:'light',tips:{},my:{},tn:{},sc:{mid:{},fin:{}},ed:{},hid:{},ac:{}};
 try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
-const open=new Set(),openTips=new Set();let confirmReset=false,lastRoute='',showRestore=false,msg='';
+const open=new Set(),openTips=new Set(),editTips=new Set();let editSubj=null,confirmRestore=false;let confirmReset=false,lastRoute='',showRestore=false,msg='';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lv=id=>S.st[id]||0;
-const comps=s=>s.topics.flatMap(t=>t.c);
+const ORIG={};SUBJ.forEach(s=>s.topics.forEach(t=>t.c.forEach(c=>{ORIG[c.id]=c.x})));Object.entries(TIPS).forEach(([id,L])=>L.forEach((t,i)=>{ORIG['tip-'+id+'-'+i]=t[0]}));
+const tc=t=>t.c.filter(c=>!S.hid[c.id]).map(c=>S.ed[c.id]!=null?Object.assign({},c,{x:S.ed[c.id]}):c).concat((S.ac[t.id]||[]).map(a=>({id:a.id,x:a.x,n:a.n,k:false,g:'',added:true})));
+const tcount=t=>tc(t).reduce((a,c)=>a+c.n,0);
+const comps=s=>s.topics.flatMap(tc);
 const score=list=>{let a=0,n=0;list.forEach(c=>{a+=c.n*lv(c.id)/2;n+=c.n});return n?a/n:0};
 const pct=x=>Math.round(x*100);
 const okDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'');
@@ -303,7 +317,7 @@ const fmt=(d,o)=>okDate(d)?toDate(d).toLocaleDateString('en-PH',o||{month:'short
 const when=d=>{if(!okDate(d))return'';const n=days(d);return n>1?`In ${n} days`:n===1?'Tomorrow':n===0?'Today':'Done'};
 const today=()=>{const n=new Date();return Math.floor((n-new Date(n.getFullYear(),0,0))/864e5)};
 const subj=id=>SUBJ.find(s=>s.id===id);
-const tipList=id=>(TIPS[id]||[]).map((t,i)=>({id:'tip-'+id+'-'+i,x:t[0],p:t[1]||0,g:t[2]||'',mine:false})).concat((S.my[id]||[]).map(t=>({id:t.id,x:t.x,p:0,g:'',mine:true})));
+const tipList=id=>(TIPS[id]||[]).map((t,i)=>({id:'tip-'+id+'-'+i,x:S.ed['tip-'+id+'-'+i]??t[0],p:t[1]||0,g:t[2]||'',mine:false})).filter(t=>!S.hid[t.id]).concat((S.my[id]||[]).map(t=>({id:t.id,x:t.x,p:0,g:'',mine:true})));
 function events(){const ev=[];SUBJ.forEach(s=>{const d=S.pb.mid[s.id];if(okDate(d))ev.push({d,l:'Midterm · '+s.short})});
  if(okDate(S.pb.f1))ev.push({d:S.pb.f1,l:'Finals · Day 1'});if(okDate(S.pb.f2))ev.push({d:S.pb.f2,l:'Finals · Day 2'});return ev.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)}
 function ring(p,c,sz,w){sz=sz||56;w=w||7;const r=(sz-w)/2,C=2*Math.PI*r,h=sz/2;
@@ -331,7 +345,7 @@ function tipsRow(){const ts=tipStats();
 
 function home(){
  const all=SUBJ.flatMap(comps),bd=days(S.board),ev=events(),nx=ev.find(e=>days(e.d)>=0),nd=nx?days(nx.d):null;
- const gaps=SUBJ.flatMap(s=>s.topics.map(t=>({s,t,g:gapOf(t.c)}))).filter(x=>x.g>0).sort((a,b)=>b.g-a.g).slice(0,5);
+ const gaps=SUBJ.flatMap(s=>s.topics.map(t=>({s,t,g:gapOf(tc(t))}))).filter(x=>x.g>0).sort((a,b)=>b.g-a.g).slice(0,5);
  const d=new Date().toLocaleDateString('en-PH',innerWidth<420?{weekday:'short',month:'short',day:'numeric'}:{weekday:'long',month:'long',day:'numeric'});
  return `${TOP(`<span class="dl">${esc(d)}</span>`)}
  <section class="hero"><h1 class="fit">${NAME}</h1><p class="m">${MANIFEST}</p><div class="q"><span class="qh">${QUOTE}Daily inspiration</span><p>${LINES[today()%LINES.length]}</p></div></section>
@@ -356,7 +370,8 @@ function settings(){
   ${showRestore?'<div class="rcode"><textarea id="rCode" placeholder="Paste backup code"></textarea></div><button class="cell pl link" id="bRestore"><span style="font-weight:600">Restore</span></button>':''}
  </div>
  ${msg?`<p class="gf">${esc(msg)}</p>`:''}
- <div class="group" style="margin-top:28px"><button class="cell pl danger" id="reset"><span>${confirmReset?'Tap Again to Erase All Progress':'Reset All Progress'}</span></button></div>`;
+ <div class="group" style="margin-top:28px"><button class="cell pl link" id="restoreDef"><span>${confirmRestore?'Tap Again to Restore':'Restore Deleted and Edited Items'}</span></button></div>
+ <div class="group" style="margin-top:20px"><button class="cell pl danger" id="reset"><span>${confirmReset?'Tap Again to Erase All Progress':'Reset All Progress'}</span></button></div>`;
 }
 function subjRows(){return SUBJ.map(s=>{const cs=comps(s),p=pct(score(cs)),done=cs.filter(c=>lv(c.id)===2).length;
  return `<a class="cell i" href="#${s.id}" style="--c:${s.col}">${ic(s)}<span><span class="t">${s.name}</span><span class="s">${done} of ${cs.length} confident</span><span class="pb"><b style="width:${p}%"></b></span></span><span class="tr">${p}%${CHEV}</span></a>`}).join('')}
@@ -376,31 +391,32 @@ function preboards(){
 }
 
 function tipGroup(id){const s=subj(id),L=tipList(id);
+ if(editTips.has(id))return `<div class="group" style="--c:${s.col}">${L.map(t=>`<div class="cell tip ed"><button class="rm" data-rmtip="${id}:${t.id}" aria-label="Delete ${esc(t.x)}">${MINUS}</button><textarea class="ei" rows="1" data-edtip="${id}:${t.id}" aria-label="Tip text">${esc(t.x)}</textarea></div>`).join('')}
+  <label class="cell add"><span class="plus">${PLUS}</span><input data-add="${id}" placeholder="Add tip" enterkeyhint="done" autocomplete="off"></label></div>`;
  return `<div class="group" style="--c:${s.col}">${L.map(t=>{const o=openTips.has(t.id),hn=!!(S.tn[t.id]||'').trim();
-  return `<div class="cell tip ${S.tips[t.id]?'s2':''}"><button class="ck" data-tip="${t.id}" aria-label="Mark ${esc(t.x)} as reviewed" aria-pressed="${!!S.tips[t.id]}"></button><button class="tx" data-tn="${t.id}" aria-expanded="${o}">${t.p?`<span class="bang">${'!'.repeat(t.p)}</span>`:''}${t.g?`<span class="gp">${esc(t.g)} · </span>`:''}${esc(t.x)}${hn&&!o?`<span class="hn">${svg('note',1.7)}</span>`:''}</button>${t.mine?`<button class="x" data-del="${id}:${t.id}" aria-label="Delete tip">${XC}</button>`:'<span></span>'}</div>${o?`<label class="note tnote"><textarea data-tnote="${t.id}" placeholder="Notes, formulas, reviewer pages"></textarea></label>`:''}`}).join('')}
+  return `<div class="cell tip ${S.tips[t.id]?'s2':''}"><button class="ck" data-tip="${t.id}" aria-label="Mark ${esc(t.x)} as reviewed" aria-pressed="${!!S.tips[t.id]}"></button><button class="tx" data-tn="${t.id}" aria-expanded="${o}">${t.p?`<span class="bang">${'!'.repeat(t.p)}</span>`:''}${t.g?`<span class="gp">${esc(t.g)} · </span>`:''}${esc(t.x)}${hn&&!o?`<span class="hn">${svg('note',1.7)}</span>`:''}</button><span></span></div>${o?`<label class="note tnote"><textarea data-tnote="${t.id}" placeholder="Notes, formulas, reviewer pages"></textarea></label>`:''}`}).join('')}
   <label class="cell add"><span class="plus">${PLUS}</span><input data-add="${id}" placeholder="Add tip" enterkeyhint="done" autocomplete="off"></label></div>`}
 function tips(){const ts=tipStats();
  return `${TOP()}<h1 class="lt">Pre-board Tips</h1>
  <div class="sum">${ring(ts.n?ts.d/ts.n:0,'var(--orange)',64,8)}<div><div class="pct">${ts.d}<small> of ${ts.n}</small></div><p>tips reviewed</p></div>
   <div class="mini">${TIP_ORDER.map(id=>{const s=subj(id),x=tipStats([id]);return `<span style="--c:${s.col}" title="${s.name}"><b>${s.short}</b><i class="pb"><b style="width:${x.n?Math.round(x.d/x.n*100):0}%"></b></i></span>`}).join('')}</div></div>
- ${TIP_ORDER.map(id=>{const s=subj(id),x=tipStats([id]);return `<h2 class="gh">${s.name}<small>${x.d} of ${x.n}</small></h2>${tipGroup(id)}`}).join('')}`;
+ ${TIP_ORDER.map(id=>{const s=subj(id),x=tipStats([id]),e=editTips.has(id);return `<h2 class="gh">${s.name}<span class="gr"><small>${x.d} of ${x.n}</small><button class="eb${e?' done':''}" data-edtips="${id}">${e?'Done':'Edit'}</button></span></h2>${tipGroup(id)}`}).join('')}`;
 }
 
 function subject(s){
- const cs=comps(s),p=score(cs),md=S.pb.mid[s.id],x=tipStats([s.id]);let part='';
+ const cs=comps(s),p=score(cs),md=S.pb.mid[s.id],E=editSubj===s.id;let part='';
  return `${TOP(`<a class="back" href="#subjects">${BACK}Subjects</a>`)}<h1 class="lt">${s.name}</h1>
  <div class="sum">${ring(p,s.col,64,8)}<div><div class="pct">${pct(p)}<small class="pc">%</small></div><p>ready · ${s.items} items · 20% of the rating</p>${okDate(md)?`<p>Midterm · ${esc(fmt(md))} · ${when(md)}</p>`:''}</div></div>
- <h2 class="gh">Pre-board tips<small>${x.d} of ${x.n}</small></h2>
- ${tipGroup(s.id)}
- <h2 class="gh">Coverage</h2>
+ <h2 class="gh">Coverage<button class="eb${E?' done':''}" data-edsub="${s.id}">${E?'Done':'Edit'}</button></h2>
  <div class="legend" style="--c:${s.col};margin-top:0"><span><i class="ck"></i>Not yet</span><span><i class="ck s1"></i>Reviewing</span><span><i class="ck s2"></i>Confident</span></div>
- ${s.topics.map((t,ti)=>{let g='',h='';const tp=score(t.c);
+ ${s.topics.map((t,ti)=>{let g='',h='';const C=tc(t),tp=score(C),O=E||open.has(t.id);
   if(t.p&&t.p!==part){part=t.p;h=`<p class="part">${t.p}</p>`}
-  return h+`<section class="topic ${open.has(t.id)?'open':''}" style="--c:${s.col}"><div class="group">
-  <button class="cell th" data-tg="${t.id}" aria-expanded="${open.has(t.id)}"><span><span class="t">${ti+1}. ${t.t}</span><span class="s">${t.n} items · ${pct(tp)}%</span><span class="pb"><b style="width:${pct(tp)}%"></b></span></span>${ROT}</button>
-  <div class="tc">${t.c.map((c,ci)=>{let gh='';if(c.g&&c.g!==g){g=c.g;gh=`<p class="sub">${c.g}</p>`}
-   return gh+`<button class="cell cp s${lv(c.id)}" data-st="${c.id}" aria-label="${esc(c.x)}, ${['not yet','reviewing','confident'][lv(c.id)]}"><span class="ck"></span><span class="cx"><span class="no">${ti+1}.${ci+1}</span>${c.x}${c.k?'<em>Computation</em>':''}</span><span class="n">${c.n}</span></button>`}).join('')}
-  <label class="note"><textarea data-note="${t.id}" placeholder="Notes"></textarea></label></div></div></section>`}).join('')}`;
+  return h+`<section class="topic ${O?'open':''}" style="--c:${s.col}"><div class="group">
+  <button class="cell th" data-tg="${t.id}" aria-expanded="${O}"><span><span class="t">${ti+1}. ${t.t}</span><span class="s">${tcount(t)} items · ${pct(tp)}%</span><span class="pb"><b style="width:${pct(tp)}%"></b></span></span>${ROT}</button>
+  <div class="tc">${C.map((c,ci)=>{let gh='';if(c.g&&c.g!==g){g=c.g;gh=`<p class="sub">${c.g}</p>`}
+   if(E)return gh+`<div class="cell cp ed"><button class="rm" data-rmc="${c.id}" aria-label="Delete ${esc(c.x)}">${MINUS}</button><textarea class="ei" rows="1" data-edc="${t.id}:${c.id}" aria-label="Competency text">${esc(c.x)}</textarea>${c.added?`<input class="en" type="number" inputmode="numeric" min="0" max="99" data-edn="${t.id}:${c.id}" value="${c.n}" aria-label="Items">`:`<span class="n">${c.n}</span>`}</div>`;
+   return gh+`<button class="cell cp s${lv(c.id)}" data-st="${c.id}" aria-label="${esc(c.x)}, ${['not yet','reviewing','confident'][lv(c.id)]}"><span class="ck"></span><span class="cx"><span class="no">${ti+1}.${ci+1}</span>${esc(c.x)}${c.k?'<em>Computation</em>':''}</span><span class="n">${c.n}</span></button>`}).join('')}
+  ${E?`<label class="cell add"><span class="plus">${PLUS}</span><input data-addc="${t.id}" placeholder="Add competency" enterkeyhint="done" autocomplete="off"></label>`:`<label class="note"><textarea data-note="${t.id}" placeholder="Notes"></textarea></label>`}</div></div></section>`}).join('')}`;
 }
 
 /* search across competencies, tips and notes */
@@ -411,7 +427,7 @@ function results(q){
  q=(q||'').trim();if(q.length<2)return '';const L=q.toLowerCase(),out=[];
  SUBJ.forEach(s=>s.topics.forEach((t,ti)=>{
   if(t.t.toLowerCase().includes(L))out.push(`<a class="cell i" href="#${s.id}" data-open="${t.id}">${ic(s)}<span><span class="t">${hl(t.t,q)}</span><span class="s">Topic · ${s.name}</span></span>${CHEV}</a>`);
-  t.c.forEach((c,ci)=>{if(c.x.toLowerCase().includes(L))out.push(`<a class="cell i" href="#${s.id}" data-open="${t.id}">${ic(s)}<span><span class="t">${hl(c.x,q)}</span><span class="s">${ti+1}.${ci+1} · ${t.t}</span></span>${CHEV}</a>`)});
+  tc(t).forEach((c,ci)=>{if(c.x.toLowerCase().includes(L))out.push(`<a class="cell i" href="#${s.id}" data-open="${t.id}">${ic(s)}<span><span class="t">${hl(c.x,q)}</span><span class="s">${ti+1}.${ci+1} · ${t.t}</span></span>${CHEV}</a>`)});
   const n=S.notes[t.id]||'';if(n.toLowerCase().includes(L))out.push(`<a class="cell i" href="#${s.id}" data-open="${t.id}">${ic(s)}<span><span class="t">${hl(snippet(n,q),q)}</span><span class="s">Note · ${t.t}</span></span>${CHEV}</a>`);
  }));
  TIP_ORDER.forEach(id=>{const s=subj(id);tipList(id).forEach(t=>{const n=S.tn[t.id]||'';
@@ -421,6 +437,7 @@ function results(q){
 }
 function search(){return `${TOP()}<h1 class="lt">Search</h1><label class="sf">${svg('search',1.9)}<input id="q" type="search" placeholder="Competencies, tips and notes" value="${esc(qv)}" autocomplete="off" autocorrect="off" enterkeyhint="search"></label><div id="res">${results(qv)}</div>`}
 
+function grow(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}
 function fitName(){const n=document.querySelector('.fit');if(!n)return;n.style.fontSize='';let fs=parseFloat(getComputedStyle(n).fontSize);while(n.scrollWidth>n.clientWidth+1&&fs>14){fs-=.5;n.style.fontSize=fs+'px'}}
 function render(){
  const r=location.hash.slice(1)||'home',s=subj(r);
@@ -431,6 +448,7 @@ function render(){
  m.querySelectorAll('textarea[data-note]').forEach(t=>{t.value=S.notes[t.dataset.note]||''});
  m.querySelectorAll('textarea[data-tnote]').forEach(t=>{t.value=S.tn[t.dataset.tnote]||''});
  fitName();
+ m.querySelectorAll('textarea.ei').forEach(grow);
  if(route!==lastRoute){window.scrollTo(0,0);lastRoute=route;if(route==='search'){const q=document.getElementById('q');if(q)q.focus()}}
 }
 
@@ -442,9 +460,13 @@ function clean(d){d=d||{};const st={};for(const[k,v]of Object.entries(d.st||{}))
  const my={};for(const id of TIP_ORDER){const a=(d.my||{})[id];if(Array.isArray(a))my[id]=a.filter(t=>t&&typeof t.x==='string'&&typeof t.id==='string').map(t=>({id:t.id,x:t.x}))}
  const tn={};for(const[k,v]of Object.entries(d.tn||{}))if(typeof v==='string'&&v.trim())tn[k]=v;
  const sc={mid:{},fin:{}};for(const k of['mid','fin'])SUBJ.forEach(s=>{const v=((d.sc||{})[k]||{})[s.id];if(Number.isFinite(v)&&v>=0&&v<=s.items)sc[k][s.id]=v});
- return{st,notes,board:okDate(d.board)?d.board:DEF_BOARD,pb:cleanPb(d.pb),mode:d.mode==='dark'?'dark':'light',tips,my,tn,sc}}
+ const ed={};for(const[k,v]of Object.entries(d.ed||{}))if(typeof v==='string'&&v.trim())ed[k]=v;
+ const hid={};for(const[k,v]of Object.entries(d.hid||{}))if(v===true)hid[k]=true;
+ const ac={};SUBJ.forEach(s=>s.topics.forEach(t=>{const a=(d.ac||{})[t.id];if(Array.isArray(a))ac[t.id]=a.filter(c=>c&&typeof c.id==='string'&&typeof c.x==='string').map(c=>({id:c.id,x:c.x,n:Number.isFinite(c.n)?Math.max(0,Math.min(99,Math.round(c.n))):1}))}));
+ return{st,notes,board:okDate(d.board)?d.board:DEF_BOARD,pb:cleanPb(d.pb),mode:d.mode==='dark'?'dark':'light',tips,my,tn,sc,ed,hid,ac}}
 const encode=()=>'GEBT1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
 function decode(t){t=(t||'').trim();if(!t.startsWith('GEBT1:'))throw 0;return clean(JSON.parse(decodeURIComponent(escape(atob(t.slice(6))))))}
+function addComp(inp){const v=inp.value.trim();if(!v)return;inp.value='';const tid=inp.dataset.addc;(S.ac[tid]=S.ac[tid]||[]).push({id:'ac-'+Date.now().toString(36),x:v,n:1});save();render();const n=document.querySelector(`[data-addc="${tid}"]`);if(n)n.focus()}
 function addTip(inp){const v=inp.value.trim();if(!v)return;inp.value='';const id=inp.dataset.add;(S.my[id]=S.my[id]||[]).push({id:'my-'+Date.now().toString(36),x:v});save();render();const n=document.querySelector(`[data-add="${id}"]`);if(n)n.focus()}
 
 document.addEventListener('click',async e=>{
@@ -457,7 +479,12 @@ document.addEventListener('click',async e=>{
  const ot=e.target.closest('[data-otip]');if(ot)openTips.add(ot.dataset.otip);
  const dl=e.target.closest('[data-del]');
  if(dl){const[sid,tid]=dl.dataset.del.split(':');S.my[sid]=(S.my[sid]||[]).filter(t=>t.id!==tid);delete S.tips[tid];save();render();return}
- const tg=e.target.closest('[data-tg]');
+ const et=e.target.closest('[data-edtips]');if(et){const id=et.dataset.edtips;editTips.has(id)?editTips.delete(id):editTips.add(id);render();return}
+ const es=e.target.closest('[data-edsub]');if(es){editSubj=editSubj===es.dataset.edsub?null:es.dataset.edsub;render();return}
+ const rt=e.target.closest('[data-rmtip]');if(rt){const[sid,tid]=rt.dataset.rmtip.split(':');if(tid.startsWith('my-'))S.my[sid]=(S.my[sid]||[]).filter(t=>t.id!==tid);else S.hid[tid]=true;delete S.tips[tid];save();render();return}
+ const rc=e.target.closest('[data-rmc]');if(rc){const id=rc.dataset.rmc;if(id.startsWith('ac-')){for(const k in S.ac)S.ac[k]=S.ac[k].filter(c=>c.id!==id)}else S.hid[id]=true;delete S.st[id];save();render();return}
+ if(e.target.closest('#restoreDef')){if(!confirmRestore){confirmRestore=true;render();return}confirmRestore=false;S.ed={};S.hid={};msg='Deleted and edited items restored.';save();render();return}
+ const tg=e.target.closest('[data-tg]');if(tg&&editSubj)return;
  if(tg){const id=tg.dataset.tg;open.has(id)?open.delete(id):open.add(id);tg.closest('.topic').classList.toggle('open');tg.setAttribute('aria-expanded',open.has(id));return}
  const cl=e.target.closest('[data-clr]');
  if(cl){const k=cl.dataset.clr;if(k.startsWith('mid:'))delete S.pb.mid[k.slice(4)];else S.pb[k]='';save();render();return}
@@ -466,16 +493,20 @@ document.addEventListener('click',async e=>{
  if(e.target.closest('#bCopy')){const code=encode();try{await navigator.clipboard.writeText(code);msg='Backup code copied. Keep it in Notes so you can restore your progress anytime.'}catch(err){showRestore=true;msg='Copying was blocked. Select the code in the box and copy it.';render();const r=document.getElementById('rCode');if(r){r.value=code;r.select()}return}render();return}
  if(e.target.closest('#bShow')){showRestore=!showRestore;msg='';render();return}
  if(e.target.closest('#bRestore')){try{S=decode(document.getElementById('rCode').value);applyMode();save();showRestore=false;msg='Backup restored.'}catch(err){msg='That code didn’t work. Copy the whole code, starting with GEBT1:'}render();return}
- if(e.target.closest('#reset')){if(!confirmReset){confirmReset=true;render();return}confirmReset=false;S={st:{},notes:{},board:S.board,pb:S.pb,mode:S.mode,tips:{},my:S.my,tn:S.tn,sc:{mid:{},fin:{}}};open.clear();msg='Progress erased.';save();render()}
+ if(e.target.closest('#reset')){if(!confirmReset){confirmReset=true;render();return}confirmReset=false;S={st:{},notes:{},board:S.board,pb:S.pb,mode:S.mode,tips:{},my:S.my,tn:S.tn,sc:{mid:{},fin:{}},ed:S.ed,hid:S.hid,ac:S.ac};open.clear();msg='Progress erased.';save();render()}
 });
-document.addEventListener('keydown',e=>{const a=e.target.closest&&e.target.closest('[data-add]');if(a&&e.key==='Enter'){e.preventDefault();addTip(a)}});
-document.addEventListener('focusout',e=>{const a=e.target.closest&&e.target.closest('[data-add]');if(a&&a.value.trim())addTip(a)});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.closest)return;const a=e.target.closest('[data-add]');if(a){e.preventDefault();addTip(a);return}const c=e.target.closest('[data-addc]');if(c){e.preventDefault();addComp(c);return}if(e.target.matches('.ei,.en')){e.preventDefault();e.target.blur()}});
+document.addEventListener('focusout',e=>{if(!e.target.closest)return;const a=e.target.closest('[data-add]');if(a&&a.value.trim()){addTip(a);return}const c=e.target.closest('[data-addc]');if(c&&c.value.trim())addComp(c)});
 document.addEventListener('input',e=>{
  const n=e.target.closest('textarea[data-note]');if(n){const v=n.value;if(v.trim())S.notes[n.dataset.note]=v;else delete S.notes[n.dataset.note];save();return}
  const tn=e.target.closest('textarea[data-tnote]');if(tn){const v=tn.value;if(v.trim())S.tn[tn.dataset.tnote]=v;else delete S.tn[tn.dataset.tnote];save();return}
- if(e.target.id==='q'){qv=e.target.value;document.getElementById('res').innerHTML=results(qv)}
+ if(e.target.id==='q'){qv=e.target.value;document.getElementById('res').innerHTML=results(qv);return}
+ if(e.target.matches&&e.target.matches('textarea.ei'))grow(e.target);
+ const et=e.target.closest('[data-edtip]');if(et){const[sid,tid]=et.dataset.edtip.split(':'),v=et.value;if(!v.trim())return;if(tid.startsWith('my-')){const m=(S.my[sid]||[]).find(t=>t.id===tid);if(m)m.x=v}else if(v===ORIG[tid])delete S.ed[tid];else S.ed[tid]=v;save();return}
+ const ec=e.target.closest('[data-edc]');if(ec){const[tp,cid]=ec.dataset.edc.split(':'),v=ec.value;if(!v.trim())return;if(cid.startsWith('ac-')){const m=(S.ac[tp]||[]).find(c=>c.id===cid);if(m)m.x=v}else if(v===ORIG[cid])delete S.ed[cid];else S.ed[cid]=v;save();return}
 });
 document.addEventListener('change',e=>{
+ const en=e.target.closest('[data-edn]');if(en){const[tp,cid]=en.dataset.edn.split(':'),m=(S.ac[tp]||[]).find(c=>c.id===cid),v=Math.round(Number(en.value));if(m){m.n=Number.isFinite(v)?Math.max(0,Math.min(99,v)):1;save();render()}return}
  const sc=e.target.closest('[data-sc]');
  if(sc){const[k,id]=sc.dataset.sc.split(':'),s=subj(id),v=sc.value===''?null:Math.round(Number(sc.value));
   if(v==null||!Number.isFinite(v)){delete S.sc[k][id];sc.value=''}else{S.sc[k][id]=Math.max(0,Math.min(s.items,v));sc.value=S.sc[k][id]}save();
@@ -485,7 +516,7 @@ document.addEventListener('change',e=>{
  if(k==='board')S.board=v||DEF_BOARD;else if(k.startsWith('mid:')){const id=k.slice(4);if(v)S.pb.mid[id]=v;else delete S.pb.mid[id]}else S.pb[k]=v;
  save();render();
 });
-window.addEventListener('hashchange',()=>{confirmReset=false;msg='';showRestore=false;render()});
+window.addEventListener('hashchange',()=>{confirmReset=false;confirmRestore=false;msg='';showRestore=false;editSubj=null;editTips.clear();render()});
 window.addEventListener('resize',fitName);
 S=clean(S);applyMode();render();
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
