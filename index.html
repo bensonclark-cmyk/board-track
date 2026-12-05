@@ -333,10 +333,10 @@ function pace(list,date){const d=days(date);if(!(d>0))return'';const g=gapOf(lis
 function nav(route){
  const tab=route==='settings'||route==='search'?'':['home','preboards','tips'].includes(route)?route:'subjects';
  const ts=tipStats();
- document.getElementById('tabs').innerHTML=[['home','Overview'],['preboards','Pre-boards'],['tips','Tips'],['subjects','Subjects']].map(([k,l])=>`<a href="#${k}" class="${tab===k?'on':''}">${svg(k,1.6)}${l}</a>`).join('');
+ document.getElementById('tabs').innerHTML=[['home','Overview'],['preboards','Pre-boards'],['tips','Tips'],['subjects','Board Exam']].map(([k,l])=>`<a href="#${k}" class="${tab===k?'on':''}">${svg(k,1.6)}${l}</a>`).join('');
  document.getElementById('side').innerHTML=`<h2>Board Track</h2>
  ${[['home','Overview',''],['preboards','Pre-boards',''],['tips','Pre-board Tips',`${ts.d}/${ts.n}`]].map(([k,l,x])=>`<a href="#${k}" class="${route===k?'on':''}"><span class="gl">${svg(k,1.7)}</span>${l}<span class="pc">${x}</span></a>`).join('')}
- <p class="sl">Subjects</p>
+ <p class="sl">Board Exam</p>
  ${SUBJ.map(s=>`<a href="#${s.id}" class="${route===s.id?'on':''}">${ic(s)}${s.name}<span class="pc">${pct(score(comps(s)))}%</span></a>`).join('')}`;
 }
 
@@ -376,7 +376,7 @@ function settings(){
 function subjRows(){return SUBJ.map(s=>{const cs=comps(s),p=pct(score(cs)),done=cs.filter(c=>lv(c.id)===2).length;
  return `<a class="cell i" href="#${s.id}" style="--c:${s.col}">${ic(s)}<span><span class="t">${s.name}</span><span class="s">${done} of ${cs.length} confident</span><span class="pb"><b style="width:${p}%"></b></span></span><span class="tr">${p}%${CHEV}</span></a>`}).join('')}
 
-function subjects(){return `${TOP()}<h1 class="lt">Subjects</h1><div class="group">${subjRows()}</div>`}
+function subjects(){return `${TOP()}<h1 class="lt">Board Exam</h1><div class="group">${subjRows()}</div>`}
 
 function scoreTxt(s){const a=S.sc.mid[s.id],b=S.sc.fin[s.id],f=v=>v==null?'–':Math.round(v/s.items*100)+'%';return a==null&&b==null?`Out of ${s.items}`:`Midterm ${f(a)} · Finals ${f(b)}`}
 function preboards(){
@@ -405,7 +405,7 @@ function tips(){const ts=tipStats();
 
 function subject(s){
  const cs=comps(s),p=score(cs),md=S.pb.mid[s.id],E=editSubj===s.id;let part='';
- return `${TOP(`<a class="back" href="#subjects">${BACK}Subjects</a>`)}<h1 class="lt">${s.name}</h1>
+ return `${TOP(`<a class="back" href="#subjects">${BACK}Board Exam</a>`)}<h1 class="lt">${s.name}</h1>
  <div class="sum">${ring(p,s.col,64,8)}<div><div class="pct">${pct(p)}<small class="pc">%</small></div><p>ready · ${s.items} items · 20% of the rating</p>${okDate(md)?`<p>Midterm · ${esc(fmt(md))} · ${when(md)}</p>`:''}</div></div>
  <h2 class="gh">Coverage<button class="eb${E?' done':''}" data-edsub="${s.id}">${E?'Done':'Edit'}</button></h2>
  <div class="legend" style="--c:${s.col};margin-top:0"><span><i class="ck"></i>Not yet</span><span><i class="ck s1"></i>Reviewing</span><span><i class="ck s2"></i>Confident</span></div>
