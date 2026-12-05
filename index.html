@@ -92,9 +92,12 @@ a.cell:active,button.cell:active{background:var(--fill)}
 /* overview */
 .hero{background:var(--cell);border-radius:16px;padding:18px 18px 16px}
 .hero .ey{font-size:15px;font-weight:600;color:var(--tint);margin:0}
-.hero h1{font-size:28px;font-weight:700;line-height:1.15;margin:4px 0 6px;letter-spacing:.003em;text-wrap:balance}
+.hero h1{font-size:28px;font-weight:700;line-height:1.15;margin:0 0 4px;letter-spacing:.003em;text-wrap:balance}
 .hero p.m{margin:0;font-size:15px;color:var(--sec)}
-.hero .q{margin:12px 0 0;padding-top:12px;border-top:.5px solid var(--sep);font-size:15px;color:var(--label)}
+.hero .q{margin:12px 0 0;padding-top:11px;border-top:.5px solid var(--sep)}
+.hero .qh{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--tint)}
+.hero .qh svg{width:12px;height:12px}
+.hero .q p{margin:3px 0 0;font-size:15px;font-weight:500;color:var(--label)}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
 .tile{background:var(--cell);border-radius:16px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:2px}
 .tile .k{font-size:13px;font-weight:600;color:var(--sec)}
@@ -164,7 +167,7 @@ textarea::placeholder,input::placeholder{color:var(--ter)}
 @media(max-width:600px){
  body{font-size:16px}
  .lt{font-size:30px}
- .hero{padding:14px 16px}.hero h1{font-size:23px}.hero .ey{font-size:13px}.hero p.m,.hero .q{font-size:14px}.hero .q{margin-top:10px;padding-top:10px}
+ .hero{padding:14px 16px}.hero h1{font-size:23px}.hero .ey{font-size:13px}.hero p.m,.hero .q p{font-size:14px}.hero .q{margin-top:10px;padding-top:10px}
  .tiles{gap:8px;margin-top:10px}.tile{padding:10px 10px 9px;border-radius:14px}.tile .v{font-size:26px}.tile .v small{font-size:15px}.tile .k,.tile .u{font-size:12px}
  .cell{min-height:44px;padding:8px 16px}.cell .s{font-size:13px}.ic{width:28px;height:28px}.ic svg{width:18px;height:18px}.cell.i{--in:56px}
  .gh{font-size:19px;margin:20px 4px 6px}
@@ -235,8 +238,8 @@ const TIPS={
 };
 const TIP_ORDER=['math','surveying','laws','geodesy','cartography'];
 
-const NAME='Engr. Benson Clark Brazil Dagalea, RGE';
-const MANIFEST='Licensed Geodetic Engineer · Board topnotcher, September 2027';
+const NAME='Engr. Benson Clark B. Dagalea, RGE';
+const MANIFEST='Registered Geodetic Engineer · Board Topnotcher, GELE 2027';
 const LINES=['A closed traverse starts with one measured line.','Precision is built every day, not on exam day.','Find the error, apply the correction, keep moving.','Every benchmark you set today is control for tomorrow.','Small corrections, applied consistently, close the loop.','You don’t need perfect conditions. You need good observations.','Measure again, then trust your work.','Steady pace, true bearing.','Today: one topic, fully closed.','Future clients will trust your coordinates. Earn that trust now.','“Engr.” is earned one review session at a time.','An error you find in review is one you won’t make in the exam.','Hold your line of sight on September.','Consistency beats intensity. Show up again tomorrow.','The license is the destination; the review is the survey.'];
 
 const ICON={
@@ -254,6 +257,7 @@ const ICON={
  subjects:'<path d="M10 5.5C8.5 4 6 3.7 3 4v11.5c3-.3 5.5 0 7 1.5 1.5-1.5 4-1.8 7-1.5V4c-3-.3-5.5 0-7 1.5zM10 5.5V17"/>'
 };
 const svg=(k,w=1.7)=>`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+const QUOTE='<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 9.6C2 6.9 3.6 4.9 6.3 4l.5 1.1C5.3 5.8 4.6 6.8 4.5 8h1.4c.9 0 1.6.7 1.6 1.6v1.8c0 .9-.7 1.6-1.6 1.6H3.6C2.7 13 2 12.3 2 11.4zm6.7 0c0-2.7 1.6-4.7 4.3-5.6l.5 1.1c-1.5.7-2.2 1.7-2.3 2.9h1.4c.9 0 1.6.7 1.6 1.6v1.8c0 .9-.7 1.6-1.6 1.6h-2.3c-.9 0-1.6-.7-1.6-1.6z"/></svg>';
 const CHEV='<svg class="chev" viewBox="0 0 9 15" aria-hidden="true"><path d="M1.5 1.5 7.5 7.5 1.5 13.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ROT='<svg class="rot" viewBox="0 0 15 15" aria-hidden="true"><path d="M5 2l5.5 5.5L5 13" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const XC='<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M7 7l6 6M13 7l-6 6" stroke="var(--cell)" stroke-width="1.8" stroke-linecap="round"/></svg>';
@@ -301,7 +305,7 @@ function home(){
  const gaps=SUBJ.flatMap(s=>s.topics.map(t=>({s,t,g:t.c.reduce((a,c)=>a+c.n*(2-lv(c.id))/2,0)}))).filter(x=>x.g>0).sort((a,b)=>b.g-a.g).slice(0,5);
  const d=new Date().toLocaleDateString('en-PH',{weekday:'long',month:'long',day:'numeric'});
  return `${TOP(`<span class="dl">${esc(d)}</span>`)}
- <section class="hero"><p class="ey">GELE 2027</p><h1>${NAME}</h1><p class="m">${MANIFEST}</p><p class="q">“${LINES[today()%LINES.length].replace(/^“|”$/g,'')}”</p></section>
+ <section class="hero"><h1>${NAME}</h1><p class="m">${MANIFEST}</p><div class="q"><span class="qh">${QUOTE}Daily inspiration</span><p>${LINES[today()%LINES.length]}</p></div></section>
  <div class="tiles">
   <div class="tile"><span class="k">Board exam</span><span class="v">${bd==null?'–':Math.max(bd,0)}<small>days</small></span><span class="u">${esc(fmt(S.board))}</span></div>
   <a class="tile" href="#preboards"><span class="k">Pre-boards</span><span class="v">${nx?(nd>0?`${nd}<small>days</small>`:'Today'):ev.length?'Done':'–'}</span><span class="u">${nx?esc(nx.l):'Add dates'}</span></a>
