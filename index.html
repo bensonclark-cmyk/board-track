@@ -314,6 +314,7 @@ const okDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'');
 const toDate=d=>{const[y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd)};
 const days=d=>{if(!okDate(d))return null;const n=new Date();n.setHours(0,0,0,0);return Math.round((toDate(d)-n)/864e5)};
 const fmt=(d,o)=>okDate(d)?toDate(d).toLocaleDateString('en-PH',o||{month:'short',day:'numeric',year:'numeric'}):'';
+const range=(d,y=true)=>{if(!okDate(d))return'';const a=toDate(d),b=new Date(a.getFullYear(),a.getMonth(),a.getDate()+1),m=x=>x.toLocaleDateString('en-PH',{month:'short'});return `${m(a)} ${a.getDate()} – ${m(b)===m(a)?'':m(b)+' '}${b.getDate()}${y?', '+b.getFullYear():''}`};
 const when=d=>{if(!okDate(d))return'';const n=days(d);return n>1?`In ${n} days`:n===1?'Tomorrow':n===0?'Today':'Done'};
 const today=()=>{const n=new Date();return Math.floor((n-new Date(n.getFullYear(),0,0))/864e5)};
 const subj=id=>SUBJ.find(s=>s.id===id);
@@ -350,7 +351,7 @@ function home(){
  return `${TOP(`<span class="dl">${esc(d)}</span>`)}
  <section class="hero"><h1 class="fit">${NAME}</h1><p class="m">${MANIFEST}</p><div class="q"><span class="qh">${QUOTE}Daily inspiration</span><p>${LINES[today()%LINES.length]}</p></div></section>
  <div class="tiles">
-  <div class="tile"><span class="k">Board exam</span><span class="v">${bd==null?'–':Math.max(bd,0)}<small>days</small></span><span class="u">${esc(fmt(S.board))}</span></div>
+  <div class="tile"><span class="k">Board exam</span><span class="v">${bd==null?'–':Math.max(bd,0)}<small>days</small></span><span class="u">${esc(range(S.board,false))}</span></div>
   <a class="tile" href="#preboards"><span class="k">Pre-boards</span><span class="v">${nx?(nd>0?`${nd}<small>days</small>`:'Today'):ev.length?'Done':'–'}</span><span class="u">${nx?esc(nx.l):'Add dates'}</span></a>
   <div class="tile"><span class="k">Readiness</span><span class="vr"><span class="v">${pct(score(all))}<small class="pc">%</small></span>${ring(score(all),'var(--tint)',30,5)}</span><span class="u">${all.filter(c=>lv(c.id)===2).length} confident</span></div>
  </div>
@@ -361,7 +362,7 @@ function home(){
 function settings(){
  return `${TOP('<a class="back" href="#home">'+BACK+'Overview</a>')}<h1 class="lt">Settings</h1>
  <div class="group">
-  <div class="cell pl"><span class="t">Board Exam</span>${dateCtl('board',S.board,'Board exam date').replace(/<button class="clr"[\s\S]*?<\/button>/,'')}</div>
+  <div class="cell pl"><span><span class="t">Board Exam</span><span class="s">${esc(range(S.board))}</span></span>${dateCtl('board',S.board,'Board exam day 1').replace(/<button class="clr"[\s\S]*?<\/button>/,'')}</div>
  </div>
  <h2 class="gh">Backup</h2>
  <div class="group">
