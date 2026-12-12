@@ -172,6 +172,19 @@ textarea::placeholder,input::placeholder{color:var(--ter)}
 .gh .cols{display:flex;gap:8px;font-size:13px;font-weight:600;color:var(--sec)}
 .gh .cols span,.sc .cols input{width:64px;text-align:center}
 .sc .cols{display:flex;gap:8px}
+.kv{grid-template-columns:minmax(0,1fr) auto}
+.kv.i{grid-template-columns:auto minmax(0,1fr) auto}
+.kv .v{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.kv.big .t{font-weight:600}
+.sumg{margin-top:12px}
+.rk{display:inline-block;padding:4px 12px;border-radius:99px;font-size:15px;font-weight:600;white-space:nowrap}
+.rk.pass{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}
+.rk.fail{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}
+.rk.pend{background:var(--fill);color:var(--sec)}
+.pin{display:inline-flex;align-items:center;gap:6px;color:var(--sec)}
+.pin input{width:76px;text-align:center}
+.seg.tx button{width:auto;padding:0 14px;font-size:15px;font-weight:500;color:var(--label)}
+
 .sc input{font:inherit;font-size:16px;font-variant-numeric:tabular-nums;color:var(--label);background:var(--fill);border:0;border-radius:8px;height:36px;padding:0 6px;-moz-appearance:textfield}
 .sc input::-webkit-outer-spin-button,.sc input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .mini{margin-left:auto;display:grid;gap:5px;min-width:140px}
@@ -299,8 +312,9 @@ const TOP=left=>`<div class="bar">${left||'<span></span>'}<div class="acts"><a c
 const ic=s=>`<span class="ic" style="background:${s.col}">${svg(s.id,1.9)}</span>`;
 
 const DEF_BOARD='2027-09-30',KEY='geboard-track-v1';
-let S={st:{},notes:{},board:DEF_BOARD,pb:{mid:{},f1:'',f2:''},mode:'light',tips:{},my:{},tn:{},sc:{mid:{},fin:{}},ed:{},hid:{},ac:{}};
+let S={st:{},notes:{},board:DEF_BOARD,pb:{mid:{},f1:'',f2:''},mode:'light',tips:{},my:{},tn:{},sc:{mid:{},fin:{}},tot:{mid:{},fin:{}},gr:{wm:50,wf:50,pass:'',min:'',how:'avg'},ed:{},hid:{},ac:{}};
 try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+S.tot=Object.assign({mid:{},fin:{}},S.tot||{});S.gr=Object.assign({wm:50,wf:50,pass:'',min:'',how:'avg'},S.gr||{});
 const open=new Set(),openTips=new Set(),editTips=new Set();let editSubj=null,confirmRestore=false;let confirmReset=false,lastRoute='',showRestore=false,msg='';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lv=id=>S.st[id]||0;
@@ -379,7 +393,45 @@ function subjRows(){return SUBJ.map(s=>{const cs=comps(s),p=pct(score(cs)),done=
 
 function subjects(){return `${TOP()}<h1 class="lt">Board Exam</h1><div class="group">${subjRows()}</div>`}
 
-function scoreTxt(s){const a=S.sc.mid[s.id],b=S.sc.fin[s.id],f=v=>v==null?'–':Math.round(v/s.items*100)+'%';return a==null&&b==null?`Out of ${s.items}`:`Midterm ${f(a)} · Finals ${f(b)}`}
+/* Pre-board grading: every score, total and rule is entered by the user */
+const nv=v=>v===''||v==null?null:(Number.isFinite(+v)?+v:null);
+const p2=x=>x==null?'–':(Math.round(x*100)/100).toFixed(2)+'%';
+const TERM={mid:'Midterm',fin:'Finals'};
+function subjPct(k,id){const a=nv(S.sc[k][id]),t=nv(S.tot[k][id]);
+ if(a==null&&t==null)return{st:'empty'};if(a==null||t==null)return{st:'part'};
+ if(!(t>0))return{st:'bad',why:'Total must be more than 0'};if(a<0||a>t)return{st:'bad',why:'Score is higher than the total'};
+ return{st:'ok',p:a/t*100,a,t}}
+function rules(){const g=S.gr,wm=nv(g.wm),wf=nv(g.wf),pass=nv(g.pass),min=nv(g.min);return{wm,wf,pass,min,ok:wm!=null&&wf!=null&&pass!=null&&min!=null}}
+function termCalc(k){const R=rules(),rows=SUBJ.map(s=>Object.assign({s},subjPct(k,s.id))),ok=rows.filter(r=>r.st==='ok'),miss=rows.length-ok.length;
+ let p=null;if(!miss)p=S.gr.how==='sum'?ok.reduce((x,r)=>x+r.a,0)/ok.reduce((x,r)=>x+r.t,0)*100:ok.reduce((x,r)=>x+r.p,0)/ok.length;
+ let rk='pend',why='';
+ if(miss)why=`Enter ${miss} more subject${miss>1?'s':''}`;else if(!R.ok)why='Set the grading rules below';
+ else{const low=rows.filter(r=>r.p<R.min);rk=p>=R.pass&&!low.length?'pass':'fail';
+  why=rk==='pass'?'':[p<R.pass?`Below the ${p2(R.pass)} passing grade`:'',low.length?`${low.map(r=>r.s.short).join(', ')} below ${p2(R.min)}`:''].filter(Boolean).join('. ')}
+ return{rows,p,miss,rk,why}}
+function overall(){const R=rules(),m=termCalc('mid'),f=termCalc('fin');
+ if(m.miss||f.miss)return{rk:'pend',why:'Enter all midterm and finals scores',m,f};
+ if(R.wm==null||R.wf==null)return{rk:'pend',why:'Set the midterm and finals weights below',m,f};
+ const W=x=>x/100,subs=SUBJ.map((s,i)=>({s,p:W(R.wm)*m.rows[i].p+W(R.wf)*f.rows[i].p})),g=W(R.wm)*m.p+W(R.wf)*f.p;
+ if(R.pass==null||R.min==null)return{rk:'pend',why:'Set the passing grade and lowest subject grade below',m,f,subs,g};
+ const low=subs.filter(x=>x.p<R.min),rk=g>=R.pass&&!low.length?'pass':'fail';
+ const why=rk==='pass'?`General average of at least ${p2(R.pass)} and no subject below ${p2(R.min)}`:[g<R.pass?`General average is below ${p2(R.pass)}`:'',low.length?`${low.map(x=>x.s.short).join(', ')} below ${p2(R.min)}`:''].filter(Boolean).join('. ');
+ return{rk,why,m,f,subs,g,low}}
+const chip=rk=>`<span class="rk ${rk}">${rk==='pass'?'Passed':rk==='fail'?'Failed':'Incomplete'}</span>`;
+function subLine(k,id){const r=subjPct(k,id);return r.st==='ok'?p2(r.p):r.st==='bad'?`<span class="danger">${r.why}</span>`:r.st==='part'?'Enter score and total':'Not taken yet'}
+function termSum(k){const T=termCalc(k),R=rules();
+ return `<div class="cell kv"><span class="t">${TERM[k]} percentage</span><span class="v">${p2(T.p)}</span></div>
+ <div class="cell kv"><span><span class="t">${TERM[k]} remarks</span>${T.why?`<span class="s">${T.why}</span>`:''}</span>${chip(T.rk)}</div>`}
+function allSum(){const O=overall(),R=rules();
+ const rows=SUBJ.map((s,i)=>{const v=O.subs?O.subs[i].p:null,lo=v!=null&&R.min!=null&&v<R.min;return `<div class="cell i kv">${ic(s)}<span class="t">${s.name}</span><span class="v${lo?' danger':''}">${p2(v)}</span></div>`}).join('');
+ return `${rows}<div class="cell kv big"><span class="t">General average</span><span class="v">${p2(O.g==null?null:O.g)}</span></div>
+ <div class="cell kv big"><span><span class="t">Final remarks</span>${O.why?`<span class="s">${O.why}</span>`:''}</span>${chip(O.rk)}</div>`}
+function scoreRows(k){return SUBJ.map(s=>`<div class="cell i one sc" data-row="${k}:${s.id}">${ic(s)}<span><span class="t">${s.name}</span><span class="s">${subLine(k,s.id)}</span></span><span class="cols"><input type="number" inputmode="decimal" min="0" step="any" data-sc="${k}:${s.id}" value="${S.sc[k][s.id]??''}" placeholder="–" aria-label="${s.name} ${TERM[k].toLowerCase()} score"><input type="number" inputmode="decimal" min="0" step="any" data-tot="${k}:${s.id}" value="${S.tot[k][s.id]??''}" placeholder="–" aria-label="${s.name} ${TERM[k].toLowerCase()} total items"></span></div>`).join('')}
+function ruleRow(key,label,ph){return `<label class="cell kv sc"><span class="t">${label}</span><span class="pin"><input type="number" inputmode="decimal" min="0" max="100" step="any" data-gr="${key}" value="${esc(S.gr[key]??'')}" placeholder="${ph}" aria-label="${label}"><span>%</span></span></label>`}
+function wNote(){const R=rules();return R.wm!=null&&R.wf!=null&&Math.abs(R.wm+R.wf-100)>1e-9?`Midterm and finals weights add up to ${p2(R.wm+R.wf)}, not 100%.`:''}
+function refreshGrades(){document.querySelectorAll('[data-row]').forEach(r=>{const[k,id]=r.dataset.row.split(':'),s=r.querySelector('.s');if(s)s.innerHTML=subLine(k,id)});
+ ['mid','fin'].forEach(k=>{const b=document.getElementById('g-'+k);if(b)b.innerHTML=termSum(k)});
+ const a=document.getElementById('g-all');if(a)a.innerHTML=allSum();const w=document.getElementById('g-w');if(w)w.textContent=wNote()}
 function preboards(){
  const allC=SUBJ.flatMap(comps);
  return `${TOP()}<h1 class="lt">Pre-boards</h1>
@@ -387,8 +439,18 @@ function preboards(){
  <div class="group">${SUBJ.map(s=>{const d=S.pb.mid[s.id],pc=pace(comps(s),d);return `<div class="cell i">${ic(s)}<span><span class="t">${s.name}</span>${okDate(d)?`<span class="s">${when(d)}${pc?' · '+pc:''}</span>`:''}</span>${dateCtl('mid:'+s.id,d,s.name+' midterm')}</div>`}).join('')}</div>
  <h2 class="gh">Finals</h2>
  <div class="group">${[['f1','Day 1','3 exams'],['f2','Day 2','2 exams']].map(([k,l,n])=>{const pc=k==='f1'?pace(allC,S.pb[k]):'';return `<div class="cell i"><span class="ic" style="background:#8e8e93">${svg('preboards',1.9)}</span><span><span class="t">${l}</span><span class="s">${n}${okDate(S.pb[k])?' · '+when(S.pb[k]):''}${pc?' · '+pc:''}</span></span>${dateCtl(k,S.pb[k],'Finals '+l)}</div>`}).join('')}</div>
- <h2 class="gh">Scores<small class="cols"><span>Midterm</span><span>Finals</span></small></h2>
- <div class="group">${SUBJ.map(s=>`<div class="cell i one sc">${ic(s)}<span><span class="t">${s.name}</span><span class="s">${scoreTxt(s)}</span></span><span class="cols"><input type="number" inputmode="numeric" min="0" max="${s.items}" data-sc="mid:${s.id}" value="${S.sc.mid[s.id]??''}" placeholder="–" aria-label="${s.name} midterm score out of ${s.items}"><input type="number" inputmode="numeric" min="0" max="${s.items}" data-sc="fin:${s.id}" value="${S.sc.fin[s.id]??''}" placeholder="–" aria-label="${s.name} finals score out of ${s.items}"></span></div>`).join('')}</div>`;
+ <h2 class="gh">Midterm scores<small class="cols"><span>Score</span><span>Total</span></small></h2>
+ <div class="group">${scoreRows('mid')}</div>
+ <div class="group sumg" id="g-mid">${termSum('mid')}</div>
+ <h2 class="gh">Finals scores<small class="cols"><span>Score</span><span>Total</span></small></h2>
+ <div class="group">${scoreRows('fin')}</div>
+ <div class="group sumg" id="g-fin">${termSum('fin')}</div>
+ <h2 class="gh">Final grade</h2>
+ <div class="group" id="g-all">${allSum()}</div>
+ <h2 class="gh">Grading rules</h2>
+ <div class="group">${ruleRow('wm','Midterm weight','50')}${ruleRow('wf','Finals weight','50')}${ruleRow('pass','Passing general average','50')}${ruleRow('min','Lowest allowed subject grade','45')}
+ <div class="cell kv"><span class="t">Term percentage</span><div class="seg tx" role="radiogroup" aria-label="Term percentage">${[['avg','Average'],['sum','Total']].map(([v,l])=>`<button role="radio" data-how="${v}" aria-checked="${S.gr.how===v}">${l}</button>`).join('')}</div></div></div>
+ <p class="gf" id="g-w">${wNote()}</p>`;
 }
 
 function tipGroup(id){const s=subj(id),L=tipList(id);
@@ -460,11 +522,12 @@ function clean(d){d=d||{};const st={};for(const[k,v]of Object.entries(d.st||{}))
  const tips={};for(const[k,v]of Object.entries(d.tips||{}))if(v===true)tips[k]=true;
  const my={};for(const id of TIP_ORDER){const a=(d.my||{})[id];if(Array.isArray(a))my[id]=a.filter(t=>t&&typeof t.x==='string'&&typeof t.id==='string').map(t=>({id:t.id,x:t.x}))}
  const tn={};for(const[k,v]of Object.entries(d.tn||{}))if(typeof v==='string'&&v.trim())tn[k]=v;
- const sc={mid:{},fin:{}};for(const k of['mid','fin'])SUBJ.forEach(s=>{const v=((d.sc||{})[k]||{})[s.id];if(Number.isFinite(v)&&v>=0&&v<=s.items)sc[k][s.id]=v});
+ const sc={mid:{},fin:{}},tot={mid:{},fin:{}};for(const k of['mid','fin'])SUBJ.forEach(s=>{const v=((d.sc||{})[k]||{})[s.id],t=((d.tot||{})[k]||{})[s.id];if(Number.isFinite(v)&&v>=0)sc[k][s.id]=v;if(Number.isFinite(t)&&t>0)tot[k][s.id]=t});
+ const g0=d.gr||{},gn=v=>Number.isFinite(v)?v:'',gr={wm:gn(g0.wm),wf:gn(g0.wf),pass:gn(g0.pass),min:gn(g0.min),how:g0.how==='sum'?'sum':'avg'};
  const ed={};for(const[k,v]of Object.entries(d.ed||{}))if(typeof v==='string'&&v.trim())ed[k]=v;
  const hid={};for(const[k,v]of Object.entries(d.hid||{}))if(v===true)hid[k]=true;
  const ac={};SUBJ.forEach(s=>s.topics.forEach(t=>{const a=(d.ac||{})[t.id];if(Array.isArray(a))ac[t.id]=a.filter(c=>c&&typeof c.id==='string'&&typeof c.x==='string').map(c=>({id:c.id,x:c.x,n:Number.isFinite(c.n)?Math.max(0,Math.min(99,Math.round(c.n))):1}))}));
- return{st,notes,board:okDate(d.board)?d.board:DEF_BOARD,pb:cleanPb(d.pb),mode:d.mode==='dark'?'dark':'light',tips,my,tn,sc,ed,hid,ac}}
+ return{st,notes,board:okDate(d.board)?d.board:DEF_BOARD,pb:cleanPb(d.pb),mode:d.mode==='dark'?'dark':'light',tips,my,tn,sc,tot,gr,ed,hid,ac}}
 const encode=()=>'GEBT1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
 function decode(t){t=(t||'').trim();if(!t.startsWith('GEBT1:'))throw 0;return clean(JSON.parse(decodeURIComponent(escape(atob(t.slice(6))))))}
 function addComp(inp){const v=inp.value.trim();if(!v)return;inp.value='';const tid=inp.dataset.addc;(S.ac[tid]=S.ac[tid]||[]).push({id:'ac-'+Date.now().toString(36),x:v,n:1});save();render();const n=document.querySelector(`[data-addc="${tid}"]`);if(n)n.focus()}
@@ -490,16 +553,22 @@ document.addEventListener('click',async e=>{
  const cl=e.target.closest('[data-clr]');
  if(cl){const k=cl.dataset.clr;if(k.startsWith('mid:'))delete S.pb.mid[k.slice(4)];else S.pb[k]='';save();render();return}
  const op=e.target.closest('[data-open]');if(op)open.add(op.dataset.open);
+ const hw=e.target.closest('[data-how]');if(hw){S.gr.how=hw.dataset.how;save();render();return}
  const sm=e.target.closest('[data-set-mode]');if(sm){S.mode=sm.dataset.setMode;applyMode();save();render();return}
  if(e.target.closest('#bCopy')){const code=encode();try{await navigator.clipboard.writeText(code);msg='Backup code copied. Keep it in Notes so you can restore your progress anytime.'}catch(err){showRestore=true;msg='Copying was blocked. Select the code in the box and copy it.';render();const r=document.getElementById('rCode');if(r){r.value=code;r.select()}return}render();return}
  if(e.target.closest('#bShow')){showRestore=!showRestore;msg='';render();return}
  if(e.target.closest('#bRestore')){try{S=decode(document.getElementById('rCode').value);applyMode();save();showRestore=false;msg='Backup restored.'}catch(err){msg='That code didn’t work. Copy the whole code, starting with GEBT1:'}render();return}
- if(e.target.closest('#reset')){if(!confirmReset){confirmReset=true;render();return}confirmReset=false;S={st:{},notes:{},board:S.board,pb:S.pb,mode:S.mode,tips:{},my:S.my,tn:S.tn,sc:{mid:{},fin:{}},ed:S.ed,hid:S.hid,ac:S.ac};open.clear();msg='Progress erased.';save();render()}
+ if(e.target.closest('#reset')){if(!confirmReset){confirmReset=true;render();return}confirmReset=false;S={st:{},notes:{},board:S.board,pb:S.pb,mode:S.mode,tips:{},my:S.my,tn:S.tn,sc:{mid:{},fin:{}},tot:{mid:{},fin:{}},gr:S.gr,ed:S.ed,hid:S.hid,ac:S.ac};open.clear();msg='Progress erased.';save();render()}
 });
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.closest)return;const a=e.target.closest('[data-add]');if(a){e.preventDefault();addTip(a);return}const c=e.target.closest('[data-addc]');if(c){e.preventDefault();addComp(c);return}if(e.target.matches('.ei,.en')){e.preventDefault();e.target.blur()}});
 document.addEventListener('focusout',e=>{if(!e.target.closest)return;const a=e.target.closest('[data-add]');if(a&&a.value.trim()){addTip(a);return}const c=e.target.closest('[data-addc]');if(c&&c.value.trim())addComp(c)});
 document.addEventListener('input',e=>{
- const n=e.target.closest('textarea[data-note]');if(n){const v=n.value;if(v.trim())S.notes[n.dataset.note]=v;else delete S.notes[n.dataset.note];save();return}
+ const sc=e.target.closest('[data-sc],[data-tot]');
+ if(sc){const isT=sc.hasAttribute('data-tot'),[k,id]=(isT?sc.dataset.tot:sc.dataset.sc).split(':'),box=isT?S.tot:S.sc,v=sc.value.trim()===''?null:Number(sc.value);
+  if(v==null||!Number.isFinite(v))delete box[k][id];else box[k][id]=v;save();refreshGrades();return}
+ const gr=e.target.closest('[data-gr]');
+ if(gr){const v=gr.value.trim()===''?'':Number(gr.value);S.gr[gr.dataset.gr]=v===''||!Number.isFinite(v)?'':v;save();refreshGrades();return}
+  const n=e.target.closest('textarea[data-note]');if(n){const v=n.value;if(v.trim())S.notes[n.dataset.note]=v;else delete S.notes[n.dataset.note];save();return}
  const tn=e.target.closest('textarea[data-tnote]');if(tn){const v=tn.value;if(v.trim())S.tn[tn.dataset.tnote]=v;else delete S.tn[tn.dataset.tnote];save();return}
  if(e.target.id==='q'){qv=e.target.value;document.getElementById('res').innerHTML=results(qv);return}
  if(e.target.matches&&e.target.matches('textarea.ei'))grow(e.target);
@@ -508,10 +577,6 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
  const en=e.target.closest('[data-edn]');if(en){const[tp,cid]=en.dataset.edn.split(':'),m=(S.ac[tp]||[]).find(c=>c.id===cid),v=Math.round(Number(en.value));if(m){m.n=Number.isFinite(v)?Math.max(0,Math.min(99,v)):1;save();render()}return}
- const sc=e.target.closest('[data-sc]');
- if(sc){const[k,id]=sc.dataset.sc.split(':'),s=subj(id),v=sc.value===''?null:Math.round(Number(sc.value));
-  if(v==null||!Number.isFinite(v)){delete S.sc[k][id];sc.value=''}else{S.sc[k][id]=Math.max(0,Math.min(s.items,v));sc.value=S.sc[k][id]}save();
-  const row=sc.closest('.cell'),st=row&&row.querySelector('.s');if(st)st.textContent=scoreTxt(s);return}
  const pb=e.target.closest('[data-pb]');if(!pb)return;
  const k=pb.dataset.pb,v=okDate(pb.value)?pb.value:'';
  if(k==='board')S.board=v||DEF_BOARD;else if(k.startsWith('mid:')){const id=k.slice(4);if(v)S.pb.mid[id]=v;else delete S.pb.mid[id]}else S.pb[k]=v;
