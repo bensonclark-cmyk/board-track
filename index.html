@@ -312,9 +312,9 @@ const TOP=left=>`<div class="bar">${left||'<span></span>'}<div class="acts"><a c
 const ic=s=>`<span class="ic" style="background:${s.col}">${svg(s.id,1.9)}</span>`;
 
 const DEF_BOARD='2027-09-30',KEY='geboard-track-v1';
-let S={st:{},notes:{},board:DEF_BOARD,pb:{mid:{},f1:'',f2:''},mode:'light',tips:{},my:{},tn:{},sc:{mid:{},fin:{}},tot:{mid:{},fin:{}},gr:{wm:50,wf:50,pass:'',min:'',how:'avg'},ed:{},hid:{},ac:{}};
+let S={st:{},notes:{},board:DEF_BOARD,pb:{mid:{},f1:'',f2:''},mode:'light',tips:{},my:{},tn:{},sc:{mid:{},fin:{}},tot:{mid:{},fin:{}},gr:{wm:50,wf:50,pass:'',min:'',sw:{cartography:20,geodesy:20,laws:20,surveying:20,math:20}},ed:{},hid:{},ac:{}};
 try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
-S.tot=Object.assign({mid:{},fin:{}},S.tot||{});S.gr=Object.assign({wm:50,wf:50,pass:'',min:'',how:'avg'},S.gr||{});
+S.tot=Object.assign({mid:{},fin:{}},S.tot||{});S.gr=Object.assign({wm:50,wf:50,pass:'',min:''},S.gr||{});S.gr.sw=Object.assign({cartography:20,geodesy:20,laws:20,surveying:20,math:20},S.gr.sw||{});delete S.gr.how;
 const open=new Set(),openTips=new Set(),editTips=new Set();let editSubj=null,confirmRestore=false;let confirmReset=false,lastRoute='',showRestore=false,msg='';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lv=id=>S.st[id]||0;
@@ -403,14 +403,16 @@ function subjPct(k,id){const a=nv(S.sc[k][id]),t=nv(S.tot[k][id]);
  return{st:'ok',p:a/t*100,a,t}}
 function rules(){const g=S.gr,wm=nv(g.wm),wf=nv(g.wf),pass=nv(g.pass),min=nv(g.min);return{wm,wf,pass,min,ok:wm!=null&&wf!=null&&pass!=null&&min!=null}}
 function termCalc(k){const R=rules(),rows=SUBJ.map(s=>Object.assign({s},subjPct(k,s.id))),ok=rows.filter(r=>r.st==='ok'),miss=rows.length-ok.length;
- let p=null;if(!miss)p=S.gr.how==='sum'?ok.reduce((x,r)=>x+r.a,0)/ok.reduce((x,r)=>x+r.t,0)*100:ok.reduce((x,r)=>x+r.p,0)/ok.length;
+ const W=SUBJ.map(s=>nv(S.gr.sw[s.id])),wOk=W.every(w=>w!=null&&w>=0)&&W.reduce((x,w)=>x+(w||0),0)>0;
+ let p=null;if(!miss&&wOk){const sw=W.reduce((x,w)=>x+w,0);p=rows.reduce((x,r,i)=>x+r.p*W[i],0)/sw}
  let rk='pend',why='';
- if(miss)why=`Enter ${miss} more subject${miss>1?'s':''}`;else if(!R.ok)why='Set the grading rules below';
+ if(miss)why=`Enter ${miss} more subject${miss>1?'s':''}`;else if(!wOk)why='Set the subject weights below';else if(!R.ok)why='Set the grading rules below';
  else{const low=rows.filter(r=>r.p<R.min);rk=p>=R.pass&&!low.length?'pass':'fail';
   why=rk==='pass'?'':[p<R.pass?`Below the ${p2(R.pass)} passing grade`:'',low.length?`${low.map(r=>r.s.short).join(', ')} below ${p2(R.min)}`:''].filter(Boolean).join('. ')}
  return{rows,p,miss,rk,why}}
 function overall(){const R=rules(),m=termCalc('mid'),f=termCalc('fin');
  if(m.miss||f.miss)return{rk:'pend',why:'Enter all midterm and finals scores',m,f};
+ if(m.p==null||f.p==null)return{rk:'pend',why:'Set the subject weights below',m,f};
  if(R.wm==null||R.wf==null)return{rk:'pend',why:'Set the midterm and finals weights below',m,f};
  const W=x=>x/100,subs=SUBJ.map((s,i)=>({s,p:W(R.wm)*m.rows[i].p+W(R.wf)*f.rows[i].p})),g=W(R.wm)*m.p+W(R.wf)*f.p;
  if(R.pass==null||R.min==null)return{rk:'pend',why:'Set the passing grade and lowest subject grade below',m,f,subs,g};
@@ -429,9 +431,10 @@ function allSum(){const O=overall(),R=rules();
 function scoreRows(k){return SUBJ.map(s=>`<div class="cell i one sc" data-row="${k}:${s.id}">${ic(s)}<span><span class="t">${s.name}</span><span class="s">${subLine(k,s.id)}</span></span><span class="cols"><input type="number" inputmode="decimal" min="0" step="any" data-sc="${k}:${s.id}" value="${S.sc[k][s.id]??''}" placeholder="–" aria-label="${s.name} ${TERM[k].toLowerCase()} score"><input type="number" inputmode="decimal" min="0" step="any" data-tot="${k}:${s.id}" value="${S.tot[k][s.id]??''}" placeholder="–" aria-label="${s.name} ${TERM[k].toLowerCase()} total items"></span></div>`).join('')}
 function ruleRow(key,label,ph){return `<label class="cell kv sc"><span class="t">${label}</span><span class="pin"><input type="number" inputmode="decimal" min="0" max="100" step="any" data-gr="${key}" value="${esc(S.gr[key]??'')}" placeholder="${ph}" aria-label="${label}"><span>%</span></span></label>`}
 function wNote(){const R=rules();return R.wm!=null&&R.wf!=null&&Math.abs(R.wm+R.wf-100)>1e-9?`Midterm and finals weights add up to ${p2(R.wm+R.wf)}, not 100%.`:''}
+function swNote(){const W=SUBJ.map(s=>nv(S.gr.sw[s.id]));if(W.some(w=>w==null))return'';const t=W.reduce((x,w)=>x+w,0);return Math.abs(t-100)>1e-9?`Subject weights add up to ${p2(t)}, not 100%.`:''}
 function refreshGrades(){document.querySelectorAll('[data-row]').forEach(r=>{const[k,id]=r.dataset.row.split(':'),s=r.querySelector('.s');if(s)s.innerHTML=subLine(k,id)});
  ['mid','fin'].forEach(k=>{const b=document.getElementById('g-'+k);if(b)b.innerHTML=termSum(k)});
- const a=document.getElementById('g-all');if(a)a.innerHTML=allSum();const w=document.getElementById('g-w');if(w)w.textContent=wNote()}
+ const a=document.getElementById('g-all');if(a)a.innerHTML=allSum();const w=document.getElementById('g-w');if(w)w.textContent=wNote();const sw=document.getElementById('g-sw');if(sw)sw.textContent=swNote()}
 function preboards(){
  const allC=SUBJ.flatMap(comps);
  return `${TOP()}<h1 class="lt">Pre-boards</h1>
@@ -449,8 +452,11 @@ function preboards(){
  <div class="group" id="g-all">${allSum()}</div>
  <h2 class="gh">Grading rules</h2>
  <div class="group">${ruleRow('wm','Midterm weight','50')}${ruleRow('wf','Finals weight','50')}${ruleRow('pass','Passing general average','50')}${ruleRow('min','Lowest allowed subject grade','45')}
- <div class="cell kv"><span class="t">Term percentage</span><div class="seg tx" role="radiogroup" aria-label="Term percentage">${[['avg','Average'],['sum','Total']].map(([v,l])=>`<button role="radio" data-how="${v}" aria-checked="${S.gr.how===v}">${l}</button>`).join('')}</div></div></div>
- <p class="gf" id="g-w">${wNote()}</p>`;
+ </div>
+ <p class="gf" id="g-w">${wNote()}</p>
+ <h2 class="gh">Subject weights</h2>
+ <div class="group">${SUBJ.map(s=>`<label class="cell i kv sc">${ic(s)}<span class="t">${s.name}</span><span class="pin"><input type="number" inputmode="decimal" min="0" max="100" step="any" data-sw="${s.id}" value="${esc(S.gr.sw[s.id]??'')}" placeholder="20" aria-label="${s.name} weight"><span>%</span></span></label>`).join('')}</div>
+ <p class="gf" id="g-sw">${swNote()}</p>`;
 }
 
 function tipGroup(id){const s=subj(id),L=tipList(id);
@@ -523,7 +529,7 @@ function clean(d){d=d||{};const st={};for(const[k,v]of Object.entries(d.st||{}))
  const my={};for(const id of TIP_ORDER){const a=(d.my||{})[id];if(Array.isArray(a))my[id]=a.filter(t=>t&&typeof t.x==='string'&&typeof t.id==='string').map(t=>({id:t.id,x:t.x}))}
  const tn={};for(const[k,v]of Object.entries(d.tn||{}))if(typeof v==='string'&&v.trim())tn[k]=v;
  const sc={mid:{},fin:{}},tot={mid:{},fin:{}};for(const k of['mid','fin'])SUBJ.forEach(s=>{const v=((d.sc||{})[k]||{})[s.id],t=((d.tot||{})[k]||{})[s.id];if(Number.isFinite(v)&&v>=0)sc[k][s.id]=v;if(Number.isFinite(t)&&t>0)tot[k][s.id]=t});
- const g0=d.gr||{},gn=v=>Number.isFinite(v)?v:'',gr={wm:gn(g0.wm),wf:gn(g0.wf),pass:gn(g0.pass),min:gn(g0.min),how:g0.how==='sum'?'sum':'avg'};
+ const g0=d.gr||{},gn=v=>Number.isFinite(v)?v:'',sw={};SUBJ.forEach(s=>{sw[s.id]=gn((g0.sw||{})[s.id]===undefined?20:(g0.sw||{})[s.id])}),gr={wm:gn(g0.wm),wf:gn(g0.wf),pass:gn(g0.pass),min:gn(g0.min),sw};
  const ed={};for(const[k,v]of Object.entries(d.ed||{}))if(typeof v==='string'&&v.trim())ed[k]=v;
  const hid={};for(const[k,v]of Object.entries(d.hid||{}))if(v===true)hid[k]=true;
  const ac={};SUBJ.forEach(s=>s.topics.forEach(t=>{const a=(d.ac||{})[t.id];if(Array.isArray(a))ac[t.id]=a.filter(c=>c&&typeof c.id==='string'&&typeof c.x==='string').map(c=>({id:c.id,x:c.x,n:Number.isFinite(c.n)?Math.max(0,Math.min(99,Math.round(c.n))):1}))}));
@@ -553,7 +559,6 @@ document.addEventListener('click',async e=>{
  const cl=e.target.closest('[data-clr]');
  if(cl){const k=cl.dataset.clr;if(k.startsWith('mid:'))delete S.pb.mid[k.slice(4)];else S.pb[k]='';save();render();return}
  const op=e.target.closest('[data-open]');if(op)open.add(op.dataset.open);
- const hw=e.target.closest('[data-how]');if(hw){S.gr.how=hw.dataset.how;save();render();return}
  const sm=e.target.closest('[data-set-mode]');if(sm){S.mode=sm.dataset.setMode;applyMode();save();render();return}
  if(e.target.closest('#bCopy')){const code=encode();try{await navigator.clipboard.writeText(code);msg='Backup code copied. Keep it in Notes so you can restore your progress anytime.'}catch(err){showRestore=true;msg='Copying was blocked. Select the code in the box and copy it.';render();const r=document.getElementById('rCode');if(r){r.value=code;r.select()}return}render();return}
  if(e.target.closest('#bShow')){showRestore=!showRestore;msg='';render();return}
@@ -566,6 +571,8 @@ document.addEventListener('input',e=>{
  const sc=e.target.closest('[data-sc],[data-tot]');
  if(sc){const isT=sc.hasAttribute('data-tot'),[k,id]=(isT?sc.dataset.tot:sc.dataset.sc).split(':'),box=isT?S.tot:S.sc,v=sc.value.trim()===''?null:Number(sc.value);
   if(v==null||!Number.isFinite(v))delete box[k][id];else box[k][id]=v;save();refreshGrades();return}
+ const swi=e.target.closest('[data-sw]');
+ if(swi){const v=swi.value.trim()===''?'':Number(swi.value);S.gr.sw[swi.dataset.sw]=v===''||!Number.isFinite(v)?'':v;save();refreshGrades();return}
  const gr=e.target.closest('[data-gr]');
  if(gr){const v=gr.value.trim()===''?'':Number(gr.value);S.gr[gr.dataset.gr]=v===''||!Number.isFinite(v)?'':v;save();refreshGrades();return}
   const n=e.target.closest('textarea[data-note]');if(n){const v=n.value;if(v.trim())S.notes[n.dataset.note]=v;else delete S.notes[n.dataset.note];save();return}

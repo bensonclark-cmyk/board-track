@@ -1,6 +1,6 @@
 // Offline support: keeps the app's files so it opens without internet.
 // Bump VERSION whenever index.html changes so phones pick up the new version.
-const VERSION = 'bt-v14';
+const VERSION = 'bt-v15';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
