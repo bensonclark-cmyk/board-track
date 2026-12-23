@@ -1,0 +1,19 @@
+{
+  "start": "2027-01-04",
+  "classes": "2027-01-18",
+  "gap": 10,
+  "hours": {
+    "break": { "at": "08:00", "focus": 120, "other": 60, "thesis": 120 },
+    "class": { "at": "17:30", "focus": 60, "other": 30, "thesis": 60 },
+    "weekend": { "at": "08:00", "focus": 120, "other": 45, "thesis": 120 }
+  },
+  "midterms": {
+    "math": null,
+    "laws": null,
+    "surveying": null,
+    "geodesy": null,
+    "cartography": null
+  },
+  "finals": { "day1": null, "day2": null },
+  "board": { "day1": "2027-09-30", "day2": "2027-10-01" }
+}
