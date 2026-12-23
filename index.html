@@ -213,6 +213,11 @@ mark{background:rgba(255,204,0,.45);color:inherit;border-radius:3px;padding:0 1p
 .fx{font-size:12px;font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border-radius:99px;padding:2px 8px}
 .ex .t{font-weight:600}
 .tm{font:inherit;font-size:16px;color:var(--label);background:var(--fill);border:0;border-radius:8px;height:36px;padding:0 8px;min-width:112px}
+/* sync with the widgets */
+.sync:empty{display:none}
+.sync .group{margin-top:12px}
+.sync.top .group{margin:0 0 12px}
+.sync .busy span{color:var(--sec)}
 /* settings */
 .sw{position:relative;width:51px;height:31px;border-radius:16px;background:var(--fill);transition:background .2s;flex:none}
 .sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18),0 0 1px rgba(0,0,0,.2);transition:transform .2s}
@@ -351,7 +356,7 @@ const when=d=>{if(!okDate(d))return'';const n=days(d);return n>1?`In ${n} days`:
 const today=()=>{const n=new Date();return Math.floor((n-new Date(n.getFullYear(),0,0))/864e5)};
 const subj=id=>SUBJ.find(s=>s.id===id);
 const tipList=id=>(TIPS[id]||[]).map((t,i)=>({id:'tip-'+id+'-'+i,x:S.ed['tip-'+id+'-'+i]??t[0],p:t[1]||0,g:t[2]||'',mine:false})).filter(t=>!S.hid[t.id]).concat((S.my[id]||[]).map(t=>({id:t.id,x:t.x,p:0,g:'',mine:true})));
-function events(){const ev=[];SUBJ.forEach(s=>{const d=S.pb.mid[s.id];if(okDate(d))ev.push({d,l:'Midterm · '+s.short})});
+function events(){const ev=[];SUBJ.forEach(s=>{const d=S.pb.mid[s.id];if(okDate(d))ev.push({d,l:s.short+' modular exam'})});
  if(okDate(S.pb.f1))ev.push({d:S.pb.f1,l:'Finals · Day 1'});if(okDate(S.pb.f2))ev.push({d:S.pb.f2,l:'Finals · Day 2'});return ev.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)}
 function ring(p,c,sz,w){sz=sz||56;w=w||7;const r=(sz-w)/2,C=2*Math.PI*r,h=sz/2;
  return `<svg class="ring" width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><circle cx="${h}" cy="${h}" r="${r}" fill="none" stroke="var(--fill)" stroke-width="${w}"/>${p>0?`<circle cx="${h}" cy="${h}" r="${r}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(C*Math.min(p,1)).toFixed(2)} ${C.toFixed(2)}" transform="rotate(-90 ${h} ${h})"/>`:''}</svg>`}
@@ -415,11 +420,11 @@ const curDay=()=>{if(!okDate(selDay)){const t=todayIso();selDay=t<S.sch.start?S.
 const monOf=ds=>{const d=toDate(ds);return addD(ds,-((d.getDay()+6)%7))};
 function blockRow(ds,b){const s=b.id==='thesis'?THESIS:subj(b.id),on=!!doneOf(ds)[b.id],m=S.pb.mid[b.id];
  const sub=[`${hm(b.a)} – ${hm(b.b)}`,b.id==='thesis'?'':nextTopic(s)].filter(Boolean).join(' · ');
- return `<div class="cell i blk ${on?'s2':''}" style="--c:${s.col};--in:96px"><button class="ck" data-blk="${ds}:${b.id}" aria-pressed="${on}" aria-label="Mark ${s.name} done"></button>${b.id==='thesis'?`<span class="ic" style="background:${s.col}">${svg('thesis',1.9)}</span>`:ic(s)}<span><span class="t">${s.name}${b.focus?`<span class="fx">${okDate(m)&&m>=ds?'Midterm '+esc(fmt(m,{month:'short',day:'numeric'})):'Focus'}</span>`:''}</span><span class="s">${esc(sub)}</span></span><span class="tr">${dur(b.min)}</span></div>`}
+ return `<div class="cell i blk ${on?'s2':''}" style="--c:${s.col};--in:96px"><button class="ck" data-blk="${ds}:${b.id}" aria-pressed="${on}" aria-label="Mark ${s.name} done"></button>${b.id==='thesis'?`<span class="ic" style="background:${s.col}">${svg('thesis',1.9)}</span>`:ic(s)}<span><span class="t">${s.name}${b.focus?`<span class="fx">${okDate(m)&&m>=ds?'Modular exam '+esc(fmt(m,{month:'short',day:'numeric'})):'Focus'}</span>`:''}</span><span class="s">${esc(sub)}</span></span><span class="tr">${dur(b.min)}</span></div>`}
 function planHtml(){const ds=curDay(),p=plan(ds),st=dayStat(ds),ex=ORDER.filter(id=>S.pb.mid[id]===ds);
  const head=`<h2 class="gh">${esc(toDate(ds).toLocaleDateString('en-PH',{weekday:'long',month:'long',day:'numeric'}))}<small class="cols">${p.length?`${st.d} of ${st.n}`:''}</small></h2>`;
  if(!p.length)return head+`<p class="gf">Starts ${esc(fmt(S.sch.start,{weekday:'long',month:'long',day:'numeric'}))}</p>`;
- return head+`<div class="group">${ex.map(id=>{const s=subj(id);return `<div class="cell i ex">${ic(s)}<span><span class="t">Midterm · ${s.name}</span><span class="s">Modular exam</span></span><span></span></div>`}).join('')}${p.map(b=>blockRow(ds,b)).join('')}</div>`}
+ return head+`<div class="group">${ex.map(id=>{const s=subj(id);return `<div class="cell i ex">${ic(s)}<span><span class="t">${s.short} modular exam</span></span><span></span></div>`}).join('')}${p.map(b=>blockRow(ds,b)).join('')}</div>`}
 function weekHtml(){const ds=curDay(),mon=monOf(ds),t=todayIso(),L=['M','T','W','T','F','S','S'];
  const mo=toDate(addD(mon,3)).toLocaleDateString('en-PH',{month:'long',year:'numeric'}),canBack=mon>monOf(S.sch.start);
  return `<div class="group"><div class="wkh"><span>${esc(mo)}</span><span class="nv"><button data-wk="-7" aria-label="Previous week" ${canBack?'':'disabled'}><svg viewBox="0 0 9 15"><path d="M7.5 1.5 1.5 7.5l6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button data-wk="7" aria-label="Next week"><svg viewBox="0 0 9 15"><path d="M1.5 1.5 7.5 7.5 1.5 13.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div>
@@ -430,6 +435,7 @@ function schedule(){const H=S.sch;
  return `${TOP()}<h1 class="lt">Schedule</h1>
  ${weekHtml()}<div id="plan">${planHtml()}</div>
  <h2 class="gh">Study hours</h2>
+ <div class="sync top" data-sync>${syncRow()}</div>
  <div class="group">
   <div class="cell pl"><span class="t">Start</span>${sdCtl('start',H.start,'Schedule start')}</div>
   <div class="cell pl"><span class="t">Classes resume</span>${sdCtl('cls',H.cls,'Classes resume')}</div>
@@ -448,11 +454,43 @@ function cleanSch(x){x=x||{};const o=JSON.parse(JSON.stringify(SCH_DEF)),n=v=>Nu
  o.done={};for(const[d,v]of Object.entries(x.done||{}))if(okDate(d)&&v&&typeof v==='object'){const r={};for(const[id,b]of Object.entries(v))if(b===true&&(id==='thesis'||ORDER.includes(id)))r[id]=true;if(Object.keys(r).length)o.done[d]=r}
  return o}
 
+/* Sync with the widgets: plan.json in this repo is what the widgets read.
+   Board Track reads it on open. Changes made here go to it through a GitHub issue
+   that a workflow in this repo turns into plan.json (no password or key is stored). */
+const ISSUE_URL='https://github.com/bensonclark-cmyk/board-track/issues/new';
+let remotePlan=null,planTimer=0;
+function normPlan(p){if(!p||typeof p!=='object')return null;const tm=v=>/^\d{2}:\d{2}$/.test(v||'')?v:null,n=v=>Number.isFinite(+v)&&v!==''&&v!==null&&+v>=0&&+v<=600?Math.round(+v):null,d=v=>okDate(v)?v:null;
+ const h=k=>{const x=(p.hours||{})[k]||{};return{at:tm(x.at),focus:n(x.focus),other:n(x.other),thesis:n(x.thesis)}};
+ const o={start:d(p.start),classes:d(p.classes),gap:n(p.gap),hours:{break:h('break'),class:h('class'),weekend:h('weekend')},
+  midterms:Object.fromEntries(ORDER.map(id=>[id,d((p.midterms||{})[id])])),finals:{day1:d((p.finals||{}).day1),day2:d((p.finals||{}).day2)},board:{day1:d((p.board||{}).day1),day2:d((p.board||{}).day2)}};
+ if(!o.start||!o.classes||o.gap==null||!o.board.day1||Object.values(o.hours).some(x=>!x.at||x.focus==null||x.other==null||x.thesis==null))return null;
+ if(!o.board.day2)o.board.day2=addD(o.board.day1,1);return o}
+function planOf(){const H=S.sch,h=k=>({at:H[k].at,focus:H[k].f,other:H[k].o,thesis:H[k].th});
+ return normPlan({start:H.start,classes:H.cls,gap:H.gap,hours:{break:h('brk'),class:h('wd'),weekend:h('we')},midterms:S.pb.mid,finals:{day1:S.pb.f1,day2:S.pb.f2},board:{day1:S.board,day2:addD(S.board,1)}})}
+function applyPlan(o){const H=S.sch,h=(k,x)=>{H[k]={at:x.at,f:x.focus,o:x.other,th:x.thesis}};
+ H.start=o.start;H.cls=o.classes;H.gap=o.gap;h('brk',o.hours.break);h('wd',o.hours.class);h('we',o.hours.weekend);
+ S.pb.mid={};ORDER.forEach(id=>{if(o.midterms[id])S.pb.mid[id]=o.midterms[id]});S.pb.f1=o.finals.day1||'';S.pb.f2=o.finals.day2||'';S.board=o.board.day1;selDay=null}
+const samePlan=()=>!!remotePlan&&JSON.stringify(planOf())===JSON.stringify(remotePlan);
+function syncState(){if(!remotePlan||samePlan())return'';return S.planSent&&Date.now()-Date.parse(S.planSent)<6e5?'sending':'dirty'}
+function issueUrl(){const p=Object.assign({},planOf(),{updated:S.planAt||new Date().toISOString()});
+ return ISSUE_URL+'?title='+encodeURIComponent('Board Track plan')+'&body='+encodeURIComponent('```json\n'+JSON.stringify(p,null,1)+'\n```')}
+function syncRow(){const st=syncState();if(!st)return'';
+ return `<div class="group"><a class="cell pl link${st==='sending'?' busy':''}" href="${esc(issueUrl())}" target="_blank" rel="noopener" data-sendplan><span>${st==='sending'?'Updating widgets…':'Update widgets'}</span>${CHEV}</a></div>`}
+function slots(){document.querySelectorAll('[data-sync]').forEach(el=>{el.innerHTML=syncRow()})}
+function touchPlan(){S.planAt=new Date().toISOString();S.planSent='';save();slots()}
+async function checkPlan(){clearTimeout(planTimer);
+ try{const r=await fetch('plan.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const j=await r.json(),o=normPlan(j),at=typeof j.updated==='string'?j.updated:'';
+  if(o){remotePlan=o;
+   if(!samePlan()&&at>(S.planAt||'')){applyPlan(o);S.planAt=at;S.planSent='';save();render()}
+   else{if(samePlan()&&S.planSent){S.planSent='';save()}slots()}}}}catch(e){}
+ if(syncState()==='sending'&&document.visibilityState==='visible')planTimer=setTimeout(checkPlan,20000)}
+
 function settings(){
  return `${TOP('<a class="back" href="#home">'+BACK+'Overview</a>')}<h1 class="lt">Settings</h1>
  <div class="group">
   <div class="cell pl"><span><span class="t">Board Exam</span><span class="s">${esc(range(S.board))}</span></span>${dateCtl('board',S.board,'Board exam day 1').replace(/<button class="clr"[\s\S]*?<\/button>/,'')}</div>
  </div>
+ <div class="sync" data-sync>${syncRow()}</div>
  <h2 class="gh">Backup</h2>
  <div class="group">
   <button class="cell pl link" id="bCopy"><span>Copy Backup Code</span></button>
@@ -517,6 +555,7 @@ function preboards(){
  <div class="group">${SUBJ.map(s=>{const d=S.pb.mid[s.id],pc=pace(comps(s),d);return `<div class="cell i">${ic(s)}<span><span class="t">${s.name}</span>${okDate(d)?`<span class="s">${when(d)}${pc?' · '+pc:''}</span>`:''}</span>${dateCtl('mid:'+s.id,d,s.name+' midterm')}</div>`}).join('')}</div>
  <h2 class="gh">Finals</h2>
  <div class="group">${[['f1','Day 1','3 exams'],['f2','Day 2','2 exams']].map(([k,l,n])=>{const pc=k==='f1'?pace(allC,S.pb[k]):'';return `<div class="cell i"><span class="ic" style="background:#8e8e93">${svg('preboards',1.9)}</span><span><span class="t">${l}</span><span class="s">${n}${okDate(S.pb[k])?' · '+when(S.pb[k]):''}${pc?' · '+pc:''}</span></span>${dateCtl(k,S.pb[k],'Finals '+l)}</div>`}).join('')}</div>
+ <div class="sync" data-sync>${syncRow()}</div>
  <h2 class="gh">Midterm scores<small class="cols"><span>Score</span><span>Total</span></small></h2>
  <div class="group">${scoreRows('mid')}</div>
  <div class="group sumg" id="g-mid">${termSum('mid')}</div>
@@ -550,7 +589,7 @@ function tips(){const ts=tipStats();
 function subject(s){
  const cs=comps(s),p=score(cs),md=S.pb.mid[s.id],E=editSubj===s.id;let part='';
  return `${TOP(`<a class="back" href="#subjects">${BACK}Board Exam</a>`)}<h1 class="lt">${s.name}</h1>
- <div class="sum">${ring(p,s.col,64,8)}<div><div class="pct">${pct(p)}<small class="pc">%</small></div><p>ready · ${s.items} items · 20% of the rating</p>${okDate(md)?`<p>Midterm · ${esc(fmt(md))} · ${when(md)}</p>`:''}</div></div>
+ <div class="sum">${ring(p,s.col,64,8)}<div><div class="pct">${pct(p)}<small class="pc">%</small></div><p>ready · ${s.items} items · 20% of the rating</p>${okDate(md)?`<p>Modular exam · ${esc(fmt(md))} · ${when(md)}</p>`:''}</div></div>
  <h2 class="gh">Coverage<button class="eb${E?' done':''}" data-edsub="${s.id}">${E?'Done':'Edit'}</button></h2>
  <div class="legend" style="--c:${s.col};margin-top:0"><span><i class="ck"></i>Not yet</span><span><i class="ck s1"></i>Reviewing</span><span><i class="ck s2"></i>Confident</span></div>
  ${s.topics.map((t,ti)=>{let g='',h='';const C=tc(t),tp=score(C),O=E||open.has(t.id);
@@ -608,13 +647,15 @@ function clean(d){d=d||{};const st={};for(const[k,v]of Object.entries(d.st||{}))
  const ed={};for(const[k,v]of Object.entries(d.ed||{}))if(typeof v==='string'&&v.trim())ed[k]=v;
  const hid={};for(const[k,v]of Object.entries(d.hid||{}))if(v===true)hid[k]=true;
  const ac={};SUBJ.forEach(s=>s.topics.forEach(t=>{const a=(d.ac||{})[t.id];if(Array.isArray(a))ac[t.id]=a.filter(c=>c&&typeof c.id==='string'&&typeof c.x==='string').map(c=>({id:c.id,x:c.x,n:Number.isFinite(c.n)?Math.max(0,Math.min(99,Math.round(c.n))):1}))}));
- return{st,notes,board:okDate(d.board)?d.board:DEF_BOARD,pb:cleanPb(d.pb),mode:d.mode==='dark'?'dark':'light',tips,my,tn,sc,tot,gr,ed,hid,ac,sch:cleanSch(d.sch)}}
+ return{st,notes,board:okDate(d.board)?d.board:DEF_BOARD,pb:cleanPb(d.pb),mode:d.mode==='dark'?'dark':'light',tips,my,tn,sc,tot,gr,ed,hid,ac,sch:cleanSch(d.sch),planAt:typeof d.planAt==='string'?d.planAt:'',planSent:typeof d.planSent==='string'?d.planSent:''}}
 const encode=()=>'GEBT1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
 function decode(t){t=(t||'').trim();if(!t.startsWith('GEBT1:'))throw 0;return clean(JSON.parse(decodeURIComponent(escape(atob(t.slice(6))))))}
 function addComp(inp){const v=inp.value.trim();if(!v)return;inp.value='';const tid=inp.dataset.addc;(S.ac[tid]=S.ac[tid]||[]).push({id:'ac-'+Date.now().toString(36),x:v,n:1});save();render();const n=document.querySelector(`[data-addc="${tid}"]`);if(n)n.focus()}
 function addTip(inp){const v=inp.value.trim();if(!v)return;inp.value='';const id=inp.dataset.add;(S.my[id]=S.my[id]||[]).push({id:'my-'+Date.now().toString(36),x:v});save();render();const n=document.querySelector(`[data-add="${id}"]`);if(n)n.focus()}
 
 document.addEventListener('click',async e=>{
+ const spl=e.target.closest('[data-sendplan]');
+ if(spl){if(!S.planAt)S.planAt=new Date().toISOString();spl.href=issueUrl();S.planSent=new Date().toISOString();save();setTimeout(()=>{slots();checkPlan()},400);return}
  const bk=e.target.closest('[data-blk]');
  if(bk){const[d,id]=bk.dataset.blk.split(':'),o=S.sch.done[d]=S.sch.done[d]||{};if(o[id])delete o[id];else o[id]=true;if(!Object.keys(o).length)delete S.sch.done[d];save();render();return}
  const dy=e.target.closest('[data-day]');if(dy){selDay=dy.dataset.day;render();return}
@@ -636,13 +677,13 @@ document.addEventListener('click',async e=>{
  const tg=e.target.closest('[data-tg]');if(tg&&editSubj)return;
  if(tg){const id=tg.dataset.tg;open.has(id)?open.delete(id):open.add(id);tg.closest('.topic').classList.toggle('open');tg.setAttribute('aria-expanded',open.has(id));return}
  const cl=e.target.closest('[data-clr]');
- if(cl){const k=cl.dataset.clr;if(k.startsWith('mid:'))delete S.pb.mid[k.slice(4)];else S.pb[k]='';save();render();return}
+ if(cl){const k=cl.dataset.clr;if(k.startsWith('mid:'))delete S.pb.mid[k.slice(4)];else S.pb[k]='';touchPlan();render();return}
  const op=e.target.closest('[data-open]');if(op)open.add(op.dataset.open);
  const sm=e.target.closest('[data-set-mode]');if(sm){S.mode=sm.dataset.setMode;applyMode();save();render();return}
  if(e.target.closest('#bCopy')){const code=encode();try{await navigator.clipboard.writeText(code);msg='Backup code copied. Keep it in Notes so you can restore your progress anytime.'}catch(err){showRestore=true;msg='Copying was blocked. Select the code in the box and copy it.';render();const r=document.getElementById('rCode');if(r){r.value=code;r.select()}return}render();return}
  if(e.target.closest('#bShow')){showRestore=!showRestore;msg='';render();return}
  if(e.target.closest('#bRestore')){try{S=decode(document.getElementById('rCode').value);applyMode();save();showRestore=false;msg='Backup restored.'}catch(err){msg='That code didn’t work. Copy the whole code, starting with GEBT1:'}render();return}
- if(e.target.closest('#reset')){if(!confirmReset){confirmReset=true;render();return}confirmReset=false;S={st:{},notes:{},board:S.board,pb:S.pb,mode:S.mode,tips:{},my:S.my,tn:S.tn,sc:{mid:{},fin:{}},tot:{mid:{},fin:{}},gr:S.gr,ed:S.ed,hid:S.hid,ac:S.ac,sch:Object.assign(S.sch,{done:{}})};open.clear();msg='Progress erased.';save();render()}
+ if(e.target.closest('#reset')){if(!confirmReset){confirmReset=true;render();return}confirmReset=false;S={st:{},notes:{},board:S.board,pb:S.pb,mode:S.mode,tips:{},my:S.my,tn:S.tn,sc:{mid:{},fin:{}},tot:{mid:{},fin:{}},gr:S.gr,ed:S.ed,hid:S.hid,ac:S.ac,sch:Object.assign(S.sch,{done:{}}),planAt:S.planAt,planSent:S.planSent};open.clear();msg='Progress erased.';save();render()}
 });
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.closest)return;const a=e.target.closest('[data-add]');if(a){e.preventDefault();addTip(a);return}const c=e.target.closest('[data-addc]');if(c){e.preventDefault();addComp(c);return}if(e.target.matches('.ei,.en')){e.preventDefault();e.target.blur()}});
 document.addEventListener('focusout',e=>{if(!e.target.closest)return;const a=e.target.closest('[data-add]');if(a&&a.value.trim()){addTip(a);return}const c=e.target.closest('[data-addc]');if(c&&c.value.trim())addComp(c)});
@@ -651,7 +692,7 @@ document.addEventListener('input',e=>{
  if(sc){const isT=sc.hasAttribute('data-tot'),[k,id]=(isT?sc.dataset.tot:sc.dataset.sc).split(':'),box=isT?S.tot:S.sc,v=sc.value.trim()===''?null:Number(sc.value);
   if(v==null||!Number.isFinite(v))delete box[k][id];else box[k][id]=v;save();refreshGrades();return}
  const sh=e.target.closest('input[type=number][data-sh]');
- if(sh){const k=sh.dataset.sh,v=Math.round(Number(sh.value));if(sh.value.trim()===''||!Number.isFinite(v)||v<0||v>600)return;if(k==='gap')S.sch.gap=v;else{const[a,b]=k.split(':');S.sch[a][b]=v}save();const p=document.getElementById('plan');if(p)p.innerHTML=planHtml();return}
+ if(sh){const k=sh.dataset.sh,v=Math.round(Number(sh.value));if(sh.value.trim()===''||!Number.isFinite(v)||v<0||v>600)return;if(k==='gap')S.sch.gap=v;else{const[a,b]=k.split(':');S.sch[a][b]=v}touchPlan();const p=document.getElementById('plan');if(p)p.innerHTML=planHtml();return}
  const swi=e.target.closest('[data-sw]');
  if(swi){const v=swi.value.trim()===''?'':Number(swi.value);S.gr.sw[swi.dataset.sw]=v===''||!Number.isFinite(v)?'':v;save();refreshGrades();return}
  const gr=e.target.closest('[data-gr]');
@@ -665,16 +706,17 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
  const en=e.target.closest('[data-edn]');if(en){const[tp,cid]=en.dataset.edn.split(':'),m=(S.ac[tp]||[]).find(c=>c.id===cid),v=Math.round(Number(en.value));if(m){m.n=Number.isFinite(v)?Math.max(0,Math.min(99,v)):1;save();render()}return}
- const tm=e.target.closest('input[type=time][data-sh]');if(tm){if(/^\d{2}:\d{2}$/.test(tm.value)){S.sch[tm.dataset.sh.split(':')[0]].at=tm.value;save();render()}return}
- const sd=e.target.closest('[data-sd]');if(sd){if(okDate(sd.value)){S.sch[sd.dataset.sd]=sd.value;if(sd.dataset.sd==='start')selDay=null;save()}render();return}
+ const tm=e.target.closest('input[type=time][data-sh]');if(tm){if(/^\d{2}:\d{2}$/.test(tm.value)){S.sch[tm.dataset.sh.split(':')[0]].at=tm.value;touchPlan();render()}return}
+ const sd=e.target.closest('[data-sd]');if(sd){if(okDate(sd.value)){S.sch[sd.dataset.sd]=sd.value;if(sd.dataset.sd==='start')selDay=null;touchPlan()}render();return}
  const pb=e.target.closest('[data-pb]');if(!pb)return;
  const k=pb.dataset.pb,v=okDate(pb.value)?pb.value:'';
  if(k==='board')S.board=v||DEF_BOARD;else if(k.startsWith('mid:')){const id=k.slice(4);if(v)S.pb.mid[id]=v;else delete S.pb.mid[id]}else S.pb[k]=v;
- save();render();
+ touchPlan();render();
 });
 window.addEventListener('hashchange',()=>{confirmReset=false;confirmRestore=false;msg='';showRestore=false;editSubj=null;editTips.clear();render()});
 window.addEventListener('resize',fitName);
-S=clean(S);applyMode();render();
+S=clean(S);applyMode();render();checkPlan();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkPlan()});
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 }

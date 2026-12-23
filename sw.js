@@ -1,6 +1,6 @@
 // Offline support: keeps the app's files so it opens without internet.
 // Bump VERSION whenever index.html changes so phones pick up the new version.
-const VERSION = 'bt-v16';
+const VERSION = 'bt-v17';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -32,6 +32,8 @@ self.addEventListener('fetch', e => {
   // Only this site's own files are kept offline.
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // The shared plan for the widgets always comes from the network.
+  if (url.pathname.endsWith('/plan.json')) return;
 
   // Saved copy first, then network, saving what comes back.
   e.respondWith(
